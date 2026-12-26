@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 
 export default function SignupPage({ onAuth }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = typeof location.state?.from === "string" && location.state.from.startsWith("/") && !location.state.from.startsWith("//") ? location.state.from : "/products";
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -15,7 +17,7 @@ export default function SignupPage({ onAuth }) {
     try {
       const data = await api.signup(form);
       onAuth(data.user);
-      navigate("/products");
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -49,7 +51,7 @@ export default function SignupPage({ onAuth }) {
           {error && <p className="error-text">{error}</p>}
           <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Creating account..." : "Create Account"}</button>
         </form>
-        <p className="auth-note">Already have an account? <Link to="/login">Login</Link></p>
+        <p className="auth-note">Already have an account? <Link to="/login" state={{ from }}>Login</Link></p>
       </section>
     </main>
   );

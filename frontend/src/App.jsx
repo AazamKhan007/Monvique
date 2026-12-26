@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header";
+import AuthPrompt from "./components/AuthPrompt";
 import { api } from "./lib/api";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
@@ -14,8 +15,9 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function ProtectedRoute({ user, children }) {
+  const location = useLocation();
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
   return children;
 }
@@ -37,6 +39,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cartCount, setCartCount] = useState(0);
+  const [authAction, setAuthAction] = useState("");
 
   useEffect(() => {
     api.getMe()
@@ -62,7 +65,6 @@ export default function App() {
   }
 
   const showHeader = Boolean(
-    user &&
     location.pathname !== "/login" &&
     location.pathname !== "/signup" &&
     location.pathname !== "/products" &&
@@ -77,13 +79,12 @@ export default function App() {
         setCartCount(0);
       }} />}
       <Routes>
-        <Route path="/" element={<Navigate to={user ? "/products" : "/login"} replace />} />
+        <Route path="/" element={<Navigate to="/products" replace />} />
         <Route path="/login" element={user ? <Navigate to="/products" replace /> : <LoginPage onAuth={setUser} />} />
         <Route path="/signup" element={user ? <Navigate to="/products" replace /> : <SignupPage onAuth={setUser} />} />
         <Route
           path="/products"
           element={(
-            <ProtectedRoute user={user}>
               <ProductsPage
                 user={user}
                 setCartCount={setCartCount}
@@ -92,16 +93,14 @@ export default function App() {
                   setUser(null);
                   setCartCount(0);
                 }}
+                onRequireAuth={setAuthAction}
               />
-            </ProtectedRoute>
           )}
         />
         <Route
           path="/products/:id"
           element={(
-            <ProtectedRoute user={user}>
-              <ProductDetailPage user={user} setCartCount={setCartCount} />
-            </ProtectedRoute>
+              <ProductDetailPage user={user} setCartCount={setCartCount} onRequireAuth={setAuthAction} />
           )}
         />
         <Route
@@ -154,6 +153,7 @@ export default function App() {
         />
         <Route path="*" element={<NotFoundPage user={user} />} />
       </Routes>
+      {authAction && <AuthPrompt action={authAction} onClose={() => setAuthAction("")} />}
     </>
   );
 }

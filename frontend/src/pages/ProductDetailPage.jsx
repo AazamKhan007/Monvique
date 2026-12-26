@@ -17,7 +17,7 @@ async function ensureRazorpayScript() {
   });
 }
 
-export default function ProductDetailPage({ user, setCartCount }) {
+export default function ProductDetailPage({ user, setCartCount, onRequireAuth }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
@@ -50,6 +50,7 @@ export default function ProductDetailPage({ user, setCartCount }) {
   };
 
   const addToCart = async () => {
+    if (!user) { onRequireAuth("add items to your cart"); return; }
     if (adding) {
       return;
     }
@@ -67,6 +68,7 @@ export default function ProductDetailPage({ user, setCartCount }) {
   };
 
   const buyNow = async () => {
+    if (!user) { onRequireAuth("place your order"); return; }
     if (buying) {
       return;
     }
