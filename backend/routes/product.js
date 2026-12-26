@@ -22,21 +22,19 @@ const { ensureAuthenticated, ensureAdmin } = require("../middleware/auth");
 
 const router = express.Router();
 
-router.use(ensureAuthenticated);
-
 router.get("/", handleGetAllProducts);
-router.get("/cart", handleGetCart);
-router.post("/cart/:productId/update", handleUpdateCartQuantity);
-router.post("/cart/:productId/remove", handleRemoveCartItem);
-router.post("/cart/checkout", handleCheckout);
-router.post("/cart/checkout/order", handleCreateCheckoutOrder);
-router.post("/cart/checkout/verify", handleVerifyCheckoutPayment);
-router.get("/history", handleGetOrderHistory);
+router.get("/cart", ensureAuthenticated, handleGetCart);
+router.post("/cart/:productId/update", ensureAuthenticated, handleUpdateCartQuantity);
+router.post("/cart/:productId/remove", ensureAuthenticated, handleRemoveCartItem);
+router.post("/cart/checkout", ensureAuthenticated, handleCheckout);
+router.post("/cart/checkout/order", ensureAuthenticated, handleCreateCheckoutOrder);
+router.post("/cart/checkout/verify", ensureAuthenticated, handleVerifyCheckoutPayment);
+router.get("/history", ensureAuthenticated, handleGetOrderHistory);
 router.get("/:id", handleGetProductDetail);
-router.post("/:id/cart", handleUpsertCartItem);
-router.post("/:id/buy-now/order", handleCreateBuyNowOrder);
-router.post("/:id/buy-now/verify", handleVerifyBuyNowPayment);
-router.post("/:id/buy-now", handleBuyNow);
+router.post("/:id/cart", ensureAuthenticated, handleUpsertCartItem);
+router.post("/:id/buy-now/order", ensureAuthenticated, handleCreateBuyNowOrder);
+router.post("/:id/buy-now/verify", ensureAuthenticated, handleVerifyBuyNowPayment);
+router.post("/:id/buy-now", ensureAuthenticated, handleBuyNow);
 
 
 router.post("/", ensureAdmin, upload.single("image"), createNewProduct);

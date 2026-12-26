@@ -1,0 +1,12 @@
+.auth-prompt-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(22, 25, 22, .55); backdrop-filter: blur(4px); }
+.auth-prompt { position: relative; width: min(100%, 430px); padding: 38px; border-radius: 20px; background: #fffdf9; color: #1f2922; box-shadow: 0 24px 70px rgba(0,0,0,.22); text-align: center; }
+.auth-prompt-close { position: absolute; top: 14px; right: 16px; border: 0; background: transparent; color: #415047; font-size: 26px; cursor: pointer; }
+.auth-prompt-mark { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #193c2d; color: white; font-family: Georgia, serif; font-size: 24px; }
+.auth-prompt-eyebrow { margin: 20px 0 8px; color: #718276; font-size: 10px; letter-spacing: .18em; font-weight: 700; }
+.auth-prompt h2 { margin: 0 0 10px; color: #193c2d; font-family: Georgia, serif; font-size: 32px; }
+.auth-prompt p:not(.auth-prompt-eyebrow) { color: #657168; line-height: 1.6; font-size: 14px; }
+.auth-prompt-actions { display: grid; gap: 10px; margin-top: 24px; }
+.auth-prompt-actions a { display: block; padding: 13px; border-radius: 9px; font-weight: 700; text-decoration: none; }
+.auth-prompt-primary { color: white; background: #193c2d; }
+.auth-prompt-secondary { color: #193c2d; border: 1px solid #cad6cb; }
+.auth-prompt-continue { margin-top: 18px; border: 0; padding: 5px; background: transparent; color: #657168; text-decoration: underline; cursor: pointer; }

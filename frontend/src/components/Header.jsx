@@ -47,7 +47,7 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
       <div className="container header-row">
         <Link to="/products" className="brand">Monvique</Link>
         <div className="header-right-block">
-          {user?.role === "user" && (
+          {(!user || user.role === "user") && (
             <Link className="cart-link-btn cart-icon-btn" to="/cart" aria-label="Cart">
               <span className="cart-icon-wrap">
                 <i className="fa-solid fa-cart-shopping" aria-hidden="true"></i>
@@ -57,6 +57,9 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
           )}
           {user?.role === "admin" && <p className="session-note">Admin: <strong>{user?.name || "-"}</strong></p>}
 
+          {!user ? (
+            <Link className="ghost-btn" to="/login" state={{ from: window.location.pathname }}>Sign in</Link>
+          ) : (
           <div className="avatar-menu-wrap" ref={menuRef}>
             <button
               type="button"
@@ -86,6 +89,7 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </header>

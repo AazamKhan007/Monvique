@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, toAssetUrl } from "../lib/api";
 
-export default function UserProductsPage({ user, setCartCount, cartCount, onLoggedOut }) {
+export default function UserProductsPage({ user, setCartCount, cartCount, onLoggedOut, onRequireAuth }) {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [query, setQuery] = useState("");
@@ -16,6 +16,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [addingByProduct, setAddingByProduct] = useState({});
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -39,6 +40,10 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   useEffect(() => {
     loadProducts();
 
+    if (!user) {
+      setCartCount(0);
+      return;
+    }
     api.getCart().then((data) => {
       setCartCount(data.cartCount || 0);
       const nextQty = {};
@@ -51,7 +56,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
         setCartCount(0);
       }
     });
-  }, [setCartCount]);
+  }, [setCartCount, user]);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -156,6 +161,10 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   };
 
   const addToCart = async (id) => {
+    if (!user) {
+      onRequireAuth("add items to your cart");
+      return;
+    }
     if (addingByProduct[id]) {
       return;
     }
@@ -165,8 +174,14 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
       const qty = normalizeQty(quantities[id] || 1);
       const payload = await api.addToCart(id, qty);
       setCartCount(payload.cartCount || 0);
+      setError("");
+      setNotice("Added to your cart.");
     } catch (err) {
-      setError(err.message);
+      if (err?.status === 401) {
+        onRequireAuth("add items to your cart");
+      } else {
+        setError(err.message);
+      }
     } finally {
       setAddingByProduct((prev) => {
         const next = { ...prev };
@@ -194,7 +209,8 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   const initials = (user?.name || "U").trim().charAt(0).toUpperCase() || "U";
 
   return (
-    <>
+    <div className="storefront-shell">
+      <div className="storefront-announcement">Thoughtful finds for every day <span> • </span> Discover something new</div>
       <header className="site-header">
         <div className="container header-row">
           <Link to="/products" className="brand">Monvique</Link>
@@ -203,7 +219,8 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
               <input
                 type="search"
                 value={query}
-                placeholder="Search products"
+                placeholder="Search for something special"
+                aria-label="Search products"
                 onChange={(event) => setQuery(event.target.value)}
               />
               <button type="submit" aria-label="Search">
@@ -229,7 +246,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                 <span className="cart-count-badge">{cartCount || 0}</span>
               </span>
             </Link>
-            <div className="avatar-menu-wrap" ref={menuRef}>
+            {!user ? <Link to="/login" className="storefront-signin">Sign in <span aria-hidden="true">↗</span></Link> : <div className="avatar-menu-wrap" ref={menuRef}>
               <button
                 type="button"
                 className="avatar-btn"
@@ -245,15 +262,33 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                   <button type="button" className="avatar-menu-item danger" onClick={logout}>Logout</button>
                 </div>
               )}
-            </div>
+            </div>}
           </div>
         </div>
       </header>
 
       <main className="container page-wrap">
-        <section className="page-toolbar single-side">
-          <h2>Explore Products</h2>
-          <p className="subtle-copy">Simple picks for your daily needs.</p>
+        <section className="storefront-hero">
+          <div className="storefront-hero-copy">
+            <span className="storefront-eyebrow"><span /> THE MONVIQUE EDIT</span>
+            <h1>Good finds.<br /><em>Every day.</em></h1>
+            <p>Discover pieces you'll love, picked for the moments that matter.</p>
+            <a className="storefront-hero-button" href="#shop-products">Explore the collection <span aria-hidden="true">↗</span></a>
+          </div>
+          <div className="storefront-hero-art" aria-hidden="true">
+            <div className="storefront-art-orb" />
+            {products.find((item) => item.image) && <img src={toAssetUrl(products.find((item) => item.image).image)} alt="" />}
+            <span className="storefront-art-caption">THE EVERYDAY<br />COLLECTION <b>✳</b></span>
+          </div>
+        </section>
+        <section className="storefront-trust" aria-label="Shopping features">
+          <span><i className="fa-solid fa-bag-shopping" aria-hidden="true" /> Discover new favourites</span>
+          <span><i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Browse by category</span>
+          <span><i className="fa-solid fa-shield-heart" aria-hidden="true" /> Easy, secure checkout</span>
+        </section>
+        <section id="shop-products" className="page-toolbar single-side storefront-section-heading">
+          <div><span className="storefront-eyebrow">MADE FOR YOUR EVERYDAY</span><h2>Explore the collection<span>.</span></h2><p className="subtle-copy">Find your next favourite, all in one place.</p></div>
+          {!loadingProducts && <span className="storefront-result-count">{filtered.length} {filtered.length === 1 ? "item" : "items"}</span>}
         </section>
 
         <section className="products-layout">
@@ -315,7 +350,8 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
           </aside>
 
           <div>
-            {error && <p className="error-text">{error}</p>}
+            {error && <p className="error-text" role="alert">{error}</p>}
+            {notice && <p className="storefront-notice" role="status">{notice}</p>}
             {loadingProducts ? (
               <div className="page-loader">
                 <div className="spinner" />
@@ -331,7 +367,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                   <article className="product-card user-card" key={product._id}>
                     <Link to={`/products/${product._id}`} className="card-visual-link">
                       {product.image ? (
-                        <img src={toAssetUrl(product.image)} alt={product.title} className="product-image" />
+                        <img src={toAssetUrl(product.image)} alt={product.title} loading="lazy" className="product-image" />
                       ) : (
                         <div className="image-fallback">No Image</div>
                       )}
@@ -344,15 +380,16 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
 
                       <div className="inline-form card-cart-form">
                         <div className="qty-stepper compact-stepper">
-                          <button type="button" className="qty-btn" onClick={() => changeQty(product._id, -1)}>-</button>
+                          <button type="button" className="qty-btn" aria-label={`Decrease quantity for ${product.title}`} onClick={() => changeQty(product._id, -1)}>-</button>
                           <input
                             type="number"
                             min="1"
                             className="card-qty-input"
+                            aria-label={`Quantity for ${product.title}`}
                             value={normalizeQty(quantities[product._id] || 1)}
                             onChange={(event) => setQty(product._id, event.target.value)}
                           />
-                          <button type="button" className="qty-btn" onClick={() => changeQty(product._id, 1)}>+</button>
+                          <button type="button" className="qty-btn" aria-label={`Increase quantity for ${product.title}`} onClick={() => changeQty(product._id, 1)}>+</button>
                         </div>
                         <button
                           type="button"
@@ -371,6 +408,6 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
           </div>
         </section>
       </main>
-    </>
+    </div>
   );
 }
