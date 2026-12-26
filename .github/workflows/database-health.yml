@@ -1,0 +1,16 @@
+name: Weekly database health check
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check backend and database connection
+        run: curl --fail --show-error --silent --retry 3 --retry-delay 15 --retry-all-errors --connect-timeout 10 --max-time 60 https://monvique-an7h.vercel.app/api/health
