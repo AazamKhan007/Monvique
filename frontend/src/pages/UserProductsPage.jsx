@@ -224,7 +224,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                 onChange={(event) => setQuery(event.target.value)}
               />
               <button type="submit" aria-label="Search">
-                <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
               </button>
             </form>
             <select
@@ -242,7 +242,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
           <div className="header-right-block">
             <Link className="cart-link-btn cart-icon-btn" to="/cart" aria-label="Cart">
               <span className="cart-icon-wrap">
-                <i className="fa-solid fa-cart-shopping" aria-hidden="true"></i>
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 4h2l2 11h10l3-8H6" /><circle cx="9" cy="19" r="1" /><circle cx="17" cy="19" r="1" /></svg>
                 <span className="cart-count-badge">{cartCount || 0}</span>
               </span>
             </Link>
@@ -277,14 +277,14 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
           </div>
           <div className="storefront-hero-art" aria-hidden="true">
             <div className="storefront-art-orb" />
-            {products.find((item) => item.image) && <img src={toAssetUrl(products.find((item) => item.image).image)} alt="" />}
+            {products.find((item) => item.image) && <img src={toAssetUrl(products.find((item) => item.image).image)} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
             <span className="storefront-art-caption">THE EVERYDAY<br />COLLECTION <b>✳</b></span>
           </div>
         </section>
         <section className="storefront-trust" aria-label="Shopping features">
-          <span><i className="fa-solid fa-bag-shopping" aria-hidden="true" /> Discover new favourites</span>
-          <span><i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Browse by category</span>
-          <span><i className="fa-solid fa-shield-heart" aria-hidden="true" /> Easy, secure checkout</span>
+          <span><b aria-hidden="true">✦</b> Discover new favourites</span>
+          <span><b aria-hidden="true">⌕</b> Browse by category</span>
+          <span><b aria-hidden="true">♡</b> Easy, secure checkout</span>
         </section>
         <section id="shop-products" className="page-toolbar single-side storefront-section-heading">
           <div><span className="storefront-eyebrow">MADE FOR YOUR EVERYDAY</span><h2>Explore the collection<span>.</span></h2><p className="subtle-copy">Find your next favourite, all in one place.</p></div>
@@ -367,7 +367,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                   <article className="product-card user-card" key={product._id}>
                     <Link to={`/products/${product._id}`} className="card-visual-link">
                       {product.image ? (
-                        <img src={toAssetUrl(product.image)} alt={product.title} loading="lazy" className="product-image" />
+                        <img src={toAssetUrl(product.image)} alt={product.title} loading="lazy" className="product-image" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />
                       ) : (
                         <div className="image-fallback">No Image</div>
                       )}

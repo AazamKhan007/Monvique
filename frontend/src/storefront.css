@@ -176,3 +176,7 @@
 @media (prefers-reduced-motion: reduce) {
   .storefront-shell *, .storefront-shell *::before, .storefront-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.storefront-trust b { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: #eaf1e7; color: #538363; font-size: 1.1rem; }
+.storefront-shell .card-visual-link::before { content: 'M'; position: absolute; inset: 0; display: grid; place-items: center; color: #afc4ad; font: italic 4rem Georgia, serif; }
+.storefront-shell .product-image { position: relative; }
