@@ -56,7 +56,7 @@ async function request(path, options = {}) {
         credentials: "include",
         ...options,
         headers: {
-          ...(isFormData ? {} : { "Content-Type": "application/json" }),
+          ...(options.body != null && !isFormData ? { "Content-Type": "application/json" } : {}),
           ...(options.headers || {}),
         },
       });
@@ -81,8 +81,10 @@ async function request(path, options = {}) {
     } catch (error) {
       lastError = error;
 
-      // Network/CORS uncertainty can be retried with alternate base.
-      const shouldRetry = !error?.status;
+      // Only repeat safe reads after a network error. A write may have succeeded
+      // even when its response was lost, so retrying it could duplicate an order.
+      const method = (options.method || "GET").toUpperCase();
+      const shouldRetry = !error?.status && (method === "GET" || method === "HEAD");
       if (!shouldRetry) {
         throw error;
       }

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, toAssetUrl } from "../lib/api";
+import ProductImage from "../components/ProductImage";
 
-export default function UserProductsPage({ user, setCartCount, cartCount, onLoggedOut, onRequireAuth }) {
+export default function UserProductsPage({ user, setCartCount, cartCount, onLoggedOut, onRequireAuth, sessionLoading }) {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [query, setQuery] = useState("");
@@ -39,7 +40,9 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
 
   useEffect(() => {
     loadProducts();
+  }, []);
 
+  useEffect(() => {
     if (!user) {
       setCartCount(0);
       return;
@@ -161,6 +164,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   };
 
   const addToCart = async (id) => {
+    if (sessionLoading) return;
     if (!user) {
       onRequireAuth("add items to your cart");
       return;
@@ -366,11 +370,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                 {filtered.map((product) => (
                   <article className="product-card user-card" key={product._id}>
                     <Link to={`/products/${product._id}`} className="card-visual-link">
-                      {product.image ? (
-                        <img src={toAssetUrl(product.image)} alt={product.title} loading="lazy" className="product-image" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />
-                      ) : (
-                        <div className="image-fallback">No Image</div>
-                      )}
+                      <ProductImage image={product.image} title={product.title} />
                     </Link>
                     <div className="card-content">
                       <Link to={`/products/${product._id}`} className="detail-link-title"><h3>{product.title}</h3></Link>
@@ -394,10 +394,10 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                         <button
                           type="button"
                           className="primary-btn"
-                          disabled={Boolean(addingByProduct[product._id])}
+                          disabled={sessionLoading || Boolean(addingByProduct[product._id])}
                           onClick={() => addToCart(product._id)}
                         >
-                          {addingByProduct[product._id] ? "Adding..." : "Add to Cart"}
+                          {sessionLoading ? "Checking session..." : addingByProduct[product._id] ? "Adding..." : "Add to Cart"}
                         </button>
                       </div>
                     </div>

@@ -53,7 +53,12 @@ export default function App() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
+  // Let public catalogue requests start while session restoration is in flight.
+  // Protected and admin routes still wait for the session before deciding access.
+  const publicProductPage = location.pathname === "/" || location.pathname === "/products" ||
+    (/^\/products\/[^/]+$/.test(location.pathname) && location.pathname !== "/products/new");
+
+  if (loading && !publicProductPage) {
     return (
       <main className="centered-wrap">
         <div className="app-loading">
@@ -94,13 +99,14 @@ export default function App() {
                   setCartCount(0);
                 }}
                 onRequireAuth={setAuthAction}
+                sessionLoading={loading}
               />
           )}
         />
         <Route
           path="/products/:id"
           element={(
-              <ProductDetailPage user={user} setCartCount={setCartCount} onRequireAuth={setAuthAction} />
+              <ProductDetailPage user={user} setCartCount={setCartCount} onRequireAuth={setAuthAction} sessionLoading={loading} />
           )}
         />
         <Route
