@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import "./CartPage.css";
 import { api, toAssetUrl } from "../lib/api";
 
 async function ensureRazorpayScript() {
@@ -17,19 +18,31 @@ async function ensureRazorpayScript() {
   });
 }
 
+function CartImage({ product }) {
+  const [failed, setFailed] = useState(false);
+  return product.image && !failed
+    ? <img src={toAssetUrl(product.image)} alt={product.title} onError={() => setFailed(true)} />
+    : <div className="image-fallback cart-fallback" role="img" aria-label={`Image unavailable for ${product.title}`}>Image coming soon</div>;
+}
+
 export default function CartPage({ setCartCount }) {
   const navigate = useNavigate();
   const [data, setData] = useState({ cartItems: [], totalItems: 0, totalAmount: 0, cartCount: 0 });
   const [loadingCart, setLoadingCart] = useState(true);
+  const [cartLoaded, setCartLoaded] = useState(false);
   const [error, setError] = useState("");
   const [pendingByProduct, setPendingByProduct] = useState({});
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [removingId, setRemovingId] = useState(null);
+  const cartBusy = checkoutLoading || removingId !== null || Object.keys(pendingByProduct).length > 0;
 
   const loadCart = async () => {
     setLoadingCart(true);
     try {
       const payload = await api.getCart();
       setData(payload);
+      setCartLoaded(true);
+      setError("");
       setCartCount(payload.cartCount || 0);
     } catch (err) {
       setError(err.message);
@@ -43,7 +56,7 @@ export default function CartPage({ setCartCount }) {
   }, []);
 
   const changeQuantity = async (productId, action) => {
-    if (pendingByProduct[productId]) {
+    if (cartBusy) {
       return;
     }
 
@@ -58,6 +71,8 @@ export default function CartPage({ setCartCount }) {
     const quantityDelta = nextQuantity - targetItem.quantity;
     const linePriceDelta = quantityDelta * Number(targetItem.product.price || 0);
 
+    if (quantityDelta === 0) return;
+    setError("");
     setPendingByProduct((prev) => ({ ...prev, [productId]: true }));
 
     const previousState = data;
@@ -95,16 +110,21 @@ export default function CartPage({ setCartCount }) {
   };
 
   const removeItem = async (productId) => {
+    if (cartBusy) return;
+    setRemovingId(productId);
+    setError("");
     try {
       await api.removeCartItem(productId);
-      loadCart();
+      await loadCart();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setRemovingId(null);
     }
   };
 
   const checkout = async () => {
-    if (checkoutLoading) {
+    if (cartBusy) {
       return;
     }
 
@@ -132,6 +152,7 @@ export default function CartPage({ setCartCount }) {
             navigate("/checkout-success", { state: verified });
           } catch (verifyError) {
             setError(verifyError.message || "Payment verification failed");
+            setCheckoutLoading(false);
           }
         },
         modal: {
@@ -159,33 +180,31 @@ export default function CartPage({ setCartCount }) {
   };
 
   return (
-    <main className="container page-wrap">
-      <section className="page-toolbar single-side">
-        <h2>Your Cart</h2>
-        <p className="subtle-copy">Review quantity and checkout.</p>
+    <main className="container page-wrap customer-cart">
+      <section className="cart-heading">
+        <Link to="/products" className="cart-back">← Continue shopping</Link>
+        <div className="cart-heading-row"><div><span className="cart-eyebrow">YOUR MONVIQUE BAG</span><h1>Made for you<span>.</span></h1><p>Review your picks before checkout.</p></div>{!loadingCart && <span className="cart-heading-count">{data.totalItems} {data.totalItems === 1 ? "item" : "items"}</span>}</div>
       </section>
 
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
 
       {loadingCart ? (
         <div className="page-loader">
           <div className="spinner" />
           <p className="subtle-copy">Loading cart...</p>
         </div>
+      ) : !cartLoaded ? (
+        <div className="empty-cart cart-empty"><h3>Unable to load your bag</h3><p>Please try again.</p><button type="button" className="cart-explore" onClick={loadCart}>Try again</button></div>
       ) : !data.cartItems.length ? (
-        <div className="empty-cart"><h3>Cart is empty</h3><p>Add products from home page.</p></div>
+        <div className="empty-cart cart-empty"><span className="cart-empty-icon" aria-hidden="true">♡</span><h3>Your bag is waiting</h3><p>Find something you love and add it here.</p><Link to="/products" className="cart-explore">Explore products <span aria-hidden="true">→</span></Link></div>
       ) : (
         <section className="cart-layout">
           <div className="cart-items-block">
             {data.cartItems.map((item) => (
               <article className="cart-item" key={item.product._id}>
-                {item.product.image ? (
-                  <img src={toAssetUrl(item.product.image)} alt={item.product.title} />
-                ) : (
-                  <div className="image-fallback cart-fallback">No Image</div>
-                )}
+                <CartImage product={item.product} />
                 <div className="cart-item-info">
-                  <h3>{item.product.title}</h3>
+                  <Link className="cart-product-link" to={`/products/${item.product._id}`}><h3>{item.product.title}</h3></Link>
                   <p>{item.product.category} | {item.product.brand}</p>
                   <p className="price-line">Rs. {item.product.price}</p>
                 </div>
@@ -196,7 +215,8 @@ export default function CartPage({ setCartCount }) {
                       <button
                         type="button"
                         className="qty-btn"
-                        disabled={Boolean(pendingByProduct[item.product._id])}
+                        disabled={cartBusy || item.quantity <= 1}
+                        aria-label={`Decrease quantity of ${item.product.title}`}
                         onClick={() => changeQuantity(item.product._id, "decrement")}
                       >
                         -
@@ -205,25 +225,29 @@ export default function CartPage({ setCartCount }) {
                       <button
                         type="button"
                         className="qty-btn"
-                        disabled={Boolean(pendingByProduct[item.product._id])}
+                        disabled={cartBusy}
+                        aria-label={`Increase quantity of ${item.product.title}`}
                         onClick={() => changeQuantity(item.product._id, "increment")}
                       >
                         +
                       </button>
                     </div>
                   </div>
-                  <button type="button" className="ghost-btn" onClick={() => removeItem(item.product._id)}>Remove</button>
+                  <button type="button" className="cart-remove" disabled={cartBusy} onClick={() => removeItem(item.product._id)}>{removingId === item.product._id ? "Removing…" : "Remove"}</button>
                 </div>
               </article>
             ))}
           </div>
 
           <aside className="cart-summary">
-            <div className="summary-row"><span>Total quantity</span><strong>{data.totalItems}</strong></div>
-            <div className="summary-row total-row"><span>Payable amount</span><strong>Rs. {data.totalAmount}</strong></div>
-            <button type="button" className="primary-btn full-btn" onClick={checkout} disabled={checkoutLoading}>
-              {checkoutLoading ? "Opening payment..." : "Checkout"}
+            <span className="cart-eyebrow">YOUR ORDER</span>
+            <h2>Order summary</h2>
+            <div className="summary-row"><span>Items</span><strong>{data.totalItems}</strong></div>
+            <div className="summary-row total-row"><span>Total</span><strong>₹{Number(data.totalAmount || 0).toLocaleString("en-IN")}</strong></div>
+            <button type="button" className="primary-btn full-btn" onClick={checkout} disabled={cartBusy}>
+              {checkoutLoading ? "Opening payment…" : "Continue to payment →"}
             </button>
+            <p className="cart-payment-note">Secure payment powered by Razorpay</p>
           </aside>
         </section>
       )}

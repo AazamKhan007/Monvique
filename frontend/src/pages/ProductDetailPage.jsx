@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, toAssetUrl } from "../lib/api";
+import { api } from "../lib/api";
+import ProductImage from "../components/ProductImage";
 
 async function ensureRazorpayScript() {
   if (window.Razorpay) {
@@ -17,7 +18,7 @@ async function ensureRazorpayScript() {
   });
 }
 
-export default function ProductDetailPage({ user, setCartCount, onRequireAuth }) {
+export default function ProductDetailPage({ user, setCartCount, onRequireAuth, sessionLoading }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
@@ -50,6 +51,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth })
   };
 
   const addToCart = async () => {
+    if (sessionLoading) return;
     if (!user) { onRequireAuth("add items to your cart"); return; }
     if (adding) {
       return;
@@ -57,9 +59,8 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth })
 
     setAdding(true);
     try {
-      await api.addToCart(id, quantity);
-      const cartData = await api.getCart();
-      setCartCount(cartData.cartCount || 0);
+      const result = await api.addToCart(id, quantity);
+      setCartCount(result.cartCount || 0);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -68,6 +69,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth })
   };
 
   const buyNow = async () => {
+    if (sessionLoading) return;
     if (!user) { onRequireAuth("place your order"); return; }
     if (buying) {
       return;
@@ -96,7 +98,6 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth })
               razorpay_signature: response.razorpay_signature,
               quantity,
             });
-            setCartCount(0);
             navigate("/checkout-success", {
               state: verified,
             });
@@ -156,11 +157,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth })
       <Link to="/products" className="back-link subtle-back">Back to products</Link>
       <section className="detail-layout">
         <div className="detail-image-wrap">
-          {product.image ? (
-            <img className="detail-image" src={toAssetUrl(product.image)} alt={product.title} />
-          ) : (
-            <div className="image-fallback detail-fallback">No Image</div>
-          )}
+          <ProductImage image={product.image} title={product.title} variant="detail" />
         </div>
         <div className="detail-content">
           <h1>{product.title}</h1>
@@ -174,7 +171,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth })
             <div className="inline-form qty-form">
               <label htmlFor="qty">Quantity</label>
               <div className="qty-stepper detail-stepper">
-                <button type="button" className="qty-btn" onClick={() => syncQuantity(quantity - 1)}>-</button>
+                <button type="button" className="qty-btn" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => syncQuantity(quantity - 1)}>-</button>
                 <input
                   id="qty"
                   type="number"
@@ -182,15 +179,15 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth })
                   value={quantity}
                   onChange={(event) => syncQuantity(event.target.value)}
                 />
-                <button type="button" className="qty-btn" onClick={() => syncQuantity(quantity + 1)}>+</button>
+                <button type="button" className="qty-btn" aria-label="Increase quantity" onClick={() => syncQuantity(quantity + 1)}>+</button>
               </div>
-              <button type="button" onClick={addToCart} disabled={adding || buying}>
+              <button type="button" onClick={addToCart} disabled={sessionLoading || adding || buying}>
                 {adding ? "Adding..." : "Add to Cart"}
               </button>
             </div>
 
             <div className="inline-form qty-form buy-form">
-              <button type="button" className="primary-btn" onClick={buyNow} disabled={buying || adding}>
+              <button type="button" className="primary-btn" onClick={buyNow} disabled={sessionLoading || buying || adding}>
                 {buying ? "Opening payment..." : "Buy Now"}
               </button>
             </div>

@@ -1,7 +1,7 @@
 import AdminProductsPage from "./AdminProductsPage";
 import UserProductsPage from "./UserProductsPage";
 
-export default function ProductsPage({ user, setCartCount, cartCount, onLoggedOut, onRequireAuth }) {
+export default function ProductsPage({ user, setCartCount, cartCount, onLoggedOut, onRequireAuth, sessionLoading }) {
   if (user?.role === "admin") {
     return <AdminProductsPage user={user} onLoggedOut={onLoggedOut} />;
   }
@@ -13,6 +13,7 @@ export default function ProductsPage({ user, setCartCount, cartCount, onLoggedOu
       cartCount={cartCount}
       onLoggedOut={onLoggedOut}
       onRequireAuth={onRequireAuth}
+      sessionLoading={sessionLoading}
     />
   );
 }
