@@ -34,12 +34,32 @@ const API_ORIGIN = /^https?:\/\//i.test(PRIMARY_API_BASE)
   ? PRIMARY_API_BASE.replace(/\/?api\/?$/, "")
   : window.location.origin;
 
+// Cutouts for the current catalogue photos. Match the source image version so
+// a new photo uploaded in admin is shown instead of an outdated local cutout.
+const CLEAN_PRODUCT_IMAGES = {
+  "/api/product/69cb1eeedb5b20d352ced081/image?v=1774920506875": "/products/69cb1eeedb5b20d352ced081.webp",
+  "/api/product/69cb1eb1db5b20d352ced07e/image?v=1774920522660": "/products/69cb1eb1db5b20d352ced07e.webp",
+  "/api/product/69cb1e69db5b20d352ced07b/image?v=1774920540444": "/products/69cb1e69db5b20d352ced07b.webp",
+  "/api/product/69cb1e1fdb5b20d352ced078/image?v=1774953512202": "/products/69cb1e1fdb5b20d352ced078.webp",
+  "/api/product/69cb1d7fdb5b20d352ced057/image?v=1774920577983": "/products/69cb1d7fdb5b20d352ced057.webp",
+};
+
 export function toAssetUrl(imagePath = "") {
   if (!imagePath) {
     return "";
   }
 
   const normalizedSlashes = String(imagePath).replace(/\\/g, "/");
+
+  if (!/^data:/i.test(normalizedSlashes)) {
+    try {
+      const url = new URL(normalizedSlashes, API_ORIGIN);
+      const cutout = CLEAN_PRODUCT_IMAGES[`${url.pathname}${url.search}`];
+      if (cutout) return cutout;
+    } catch {
+      // Fall through to the original asset path.
+    }
+  }
 
   if (/^https?:\/\//i.test(normalizedSlashes) || /^data:/i.test(normalizedSlashes)) {
     return normalizedSlashes;
