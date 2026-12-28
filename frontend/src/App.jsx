@@ -156,7 +156,7 @@ export default function App() {
           path="/admin"
           element={(
             <AdminRoute user={user}>
-              <AdminDashboardPage onSessionExpired={() => {
+              <AdminDashboardPage user={user} onSessionExpired={() => {
                 setUser(null);
                 setCartCount(0);
               }} />
