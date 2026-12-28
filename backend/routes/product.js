@@ -2,6 +2,7 @@ const express = require("express");
 const {
   handleGetAllProducts,
   handleGetProductDetail,
+  handleGetProductImage,
   createNewProduct,
   handleUpdateProductById,
   handleDeleteProductById,
@@ -30,6 +31,7 @@ router.post("/cart/checkout", ensureAuthenticated, handleCheckout);
 router.post("/cart/checkout/order", ensureAuthenticated, handleCreateCheckoutOrder);
 router.post("/cart/checkout/verify", ensureAuthenticated, handleVerifyCheckoutPayment);
 router.get("/history", ensureAuthenticated, handleGetOrderHistory);
+router.get("/:id/image", handleGetProductImage);
 router.get("/:id", handleGetProductDetail);
 router.post("/:id/cart", ensureAuthenticated, handleUpsertCartItem);
 router.post("/:id/buy-now/order", ensureAuthenticated, handleCreateBuyNowOrder);

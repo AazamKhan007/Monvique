@@ -71,9 +71,15 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
       }
     };
 
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
     document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, []);
 
@@ -215,6 +221,8 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   };
 
   const initials = (user?.name || "U").trim().charAt(0).toUpperCase() || "U";
+  const heroProduct = products.find((item) => item.image && item.availability === "In Stock") ||
+    products.find((item) => item.image && !isOutOfStock(item));
 
   return (
     <div className="storefront-shell">
@@ -261,6 +269,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
+                aria-label="Account menu"
               >
                 {initials}
               </button>
@@ -285,7 +294,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
           </div>
           <div className="storefront-hero-art" aria-hidden="true">
             <div className="storefront-art-orb" />
-            {products.find((item) => item.image) && <img src={toAssetUrl(products.find((item) => item.image).image)} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+            {heroProduct && <img src={toAssetUrl(heroProduct.image)} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
             <span className="storefront-art-caption">THE EVERYDAY<br />COLLECTION <b>✳</b></span>
           </div>
         </section>
@@ -336,7 +345,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                   aria-label="Maximum price"
                 />
               </div>
-              <p className="filter-value"> Rs. {selectedMinPrice} - Rs. {selectedMaxPrice}</p>
+              <p className="filter-value">₹{selectedMinPrice.toLocaleString("en-IN")} – ₹{selectedMaxPrice.toLocaleString("en-IN")}</p>
             </div>
 
             <div className="filter-block">
@@ -379,7 +388,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                     <div className="card-content">
                       <Link to={`/products/${product._id}`} className="detail-link-title"><h3>{product.title}</h3></Link>
                       <p className="meta-line"><span>{product.category}</span><span>{product.brand}</span></p>
-                      <p className="price-line">Rs. {product.price}</p>
+                      <p className="price-line">₹{Number(product.price).toLocaleString("en-IN")}</p>
                       {Number(product.discount) > 0 && <p className="discount-inline">{product.discount}% OFF</p>}
                       {isOutOfStock(product) && <p className="shop-stock shop-stock--out">Out of stock</p>}
                       {product.availability === "Low Stock" && <p className="shop-stock shop-stock--low">Low stock</p>}

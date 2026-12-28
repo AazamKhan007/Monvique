@@ -35,6 +35,7 @@ export default function CartPage({ setCartCount }) {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [removingId, setRemovingId] = useState(null);
   const cartBusy = checkoutLoading || removingId !== null || Object.keys(pendingByProduct).length > 0;
+  const hasUnavailableItems = data.cartItems.some((item) => item.product.availability === "Out of Stock");
 
   const loadCart = async () => {
     setLoadingCart(true);
@@ -61,7 +62,7 @@ export default function CartPage({ setCartCount }) {
     }
 
     const targetItem = data.cartItems.find((item) => item.product._id === productId);
-    if (!targetItem) {
+    if (!targetItem || (action === "increment" && targetItem.product.availability === "Out of Stock")) {
       return;
     }
 
@@ -124,7 +125,7 @@ export default function CartPage({ setCartCount }) {
   };
 
   const checkout = async () => {
-    if (cartBusy) {
+    if (cartBusy || hasUnavailableItems) {
       return;
     }
 
@@ -206,7 +207,8 @@ export default function CartPage({ setCartCount }) {
                 <div className="cart-item-info">
                   <Link className="cart-product-link" to={`/products/${item.product._id}`}><h3>{item.product.title}</h3></Link>
                   <p>{item.product.category} | {item.product.brand}</p>
-                  <p className="price-line">Rs. {item.product.price}</p>
+                  <p className="price-line">₹{Number(item.product.price || 0).toLocaleString("en-IN")}</p>
+                  {item.product.availability === "Out of Stock" && <p className="cart-stock-warning">Out of stock — remove this item to check out</p>}
                 </div>
                 <div className="cart-item-actions">
                   <div className="qty-stepper-form">
@@ -225,7 +227,7 @@ export default function CartPage({ setCartCount }) {
                       <button
                         type="button"
                         className="qty-btn"
-                        disabled={cartBusy}
+                        disabled={cartBusy || item.product.availability === "Out of Stock"}
                         aria-label={`Increase quantity of ${item.product.title}`}
                         onClick={() => changeQuantity(item.product._id, "increment")}
                       >
@@ -244,7 +246,8 @@ export default function CartPage({ setCartCount }) {
             <h2>Order summary</h2>
             <div className="summary-row"><span>Items</span><strong>{data.totalItems}</strong></div>
             <div className="summary-row total-row"><span>Total</span><strong>₹{Number(data.totalAmount || 0).toLocaleString("en-IN")}</strong></div>
-            <button type="button" className="primary-btn full-btn" onClick={checkout} disabled={cartBusy}>
+            {hasUnavailableItems && <p className="cart-checkout-warning" role="status">Remove out-of-stock items to continue to payment.</p>}
+            <button type="button" className="primary-btn full-btn" onClick={checkout} disabled={cartBusy || hasUnavailableItems}>
               {checkoutLoading ? "Opening payment…" : "Continue to payment →"}
             </button>
             <p className="cart-payment-note">Secure payment powered by Razorpay</p>
