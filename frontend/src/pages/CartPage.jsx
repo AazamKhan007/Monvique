@@ -19,9 +19,10 @@ async function ensureRazorpayScript() {
 }
 
 function CartImage({ product }) {
-  const [failed, setFailed] = useState(false);
-  return product.image && !failed
-    ? <img src={toAssetUrl(product.image)} alt={product.title} onError={() => setFailed(true)} />
+  const [failedSource, setFailedSource] = useState(null);
+  const source = product.image ? toAssetUrl(product.image) : "";
+  return source && failedSource !== source
+    ? <img src={source} alt={product.title} onError={() => setFailedSource(source)} />
     : <div className="image-fallback cart-fallback" role="img" aria-label={`Image unavailable for ${product.title}`}>Image coming soon</div>;
 }
 
@@ -184,7 +185,7 @@ export default function CartPage({ setCartCount }) {
     <main className="container page-wrap customer-cart">
       <section className="cart-heading">
         <Link to="/products" className="cart-back">← Continue shopping</Link>
-        <div className="cart-heading-row"><div><span className="cart-eyebrow">YOUR MONVIQUE BAG</span><h1>Made for you<span>.</span></h1><p>Review your picks before checkout.</p></div>{!loadingCart && <span className="cart-heading-count">{data.totalItems} {data.totalItems === 1 ? "item" : "items"}</span>}</div>
+        <div className="cart-heading-row"><div><span className="cart-eyebrow">A LITTLE SOMETHING FOR YOU</span><h1>Your shopping bag<span>.</span></h1><p>Your selected pieces, all in one place.</p></div>{!loadingCart && cartLoaded && <span className="cart-heading-count">{data.totalItems} {data.totalItems === 1 ? "item" : "items"}</span>}</div>
       </section>
 
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -208,6 +209,7 @@ export default function CartPage({ setCartCount }) {
                   <Link className="cart-product-link" to={`/products/${item.product._id}`}><h3>{item.product.title}</h3></Link>
                   <p>{item.product.category} | {item.product.brand}</p>
                   <p className="price-line">₹{Number(item.product.price || 0).toLocaleString("en-IN")}</p>
+                  {item.quantity > 1 && <p className="cart-line-total">Item total ₹{(Number(item.product.price || 0) * item.quantity).toLocaleString("en-IN")}</p>}
                   {item.product.availability === "Out of Stock" && <p className="cart-stock-warning">Out of stock — remove this item to check out</p>}
                 </div>
                 <div className="cart-item-actions">
@@ -242,7 +244,7 @@ export default function CartPage({ setCartCount }) {
           </div>
 
           <aside className="cart-summary">
-            <span className="cart-eyebrow">YOUR ORDER</span>
+            <span className="cart-eyebrow">THE FINAL DETAILS</span>
             <h2>Order summary</h2>
             <div className="summary-row"><span>Items</span><strong>{data.totalItems}</strong></div>
             <div className="summary-row total-row"><span>Total</span><strong>₹{Number(data.totalAmount || 0).toLocaleString("en-IN")}</strong></div>
@@ -250,7 +252,7 @@ export default function CartPage({ setCartCount }) {
             <button type="button" className="primary-btn full-btn" onClick={checkout} disabled={cartBusy || hasUnavailableItems}>
               {checkoutLoading ? "Opening payment…" : "Continue to payment →"}
             </button>
-            <p className="cart-payment-note">Secure payment powered by Razorpay</p>
+            <p className="cart-payment-note">Payments powered by Razorpay</p>
           </aside>
         </section>
       )}

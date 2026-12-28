@@ -57,3 +57,33 @@
   .order-details { padding: 0 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .order-action, .order-back { transition: none; } .order-action:hover { transform: none; } }
+
+/* Order history */
+.order-page { background: #f8f6f0; color: #193b2d; padding-top: 34px; }
+.order-container { width: min(1200px, calc(100% - 40px)); }
+.order-back { color: #647a6c; }
+.order-back:hover { color: #b7604b; }
+.order-heading { margin: 48px 0 34px; }
+.order-heading h1 { color: #193b2d; font-size: clamp(2.8rem, 5vw, 4.6rem); margin: 12px 0; }
+.order-heading h1 span { color: #cb806b; }
+.order-eyebrow { color: #b36f5d; }
+.order-count { background: #f0ece3; border-color: #e3e2d9; }
+.order-list { gap: 16px; }
+.order-card { border-color: #e3e5db; border-radius: 6px; box-shadow: none; }
+.order-card-header { padding: 24px 27px; background: #f1eee6; }
+.order-card-header h2, .order-card-total strong { color: #1c3b2b; }
+.order-paid { color: #397249; background: #e3ede0; }
+.order-image { width: 82px; height: 92px; padding: 8px; object-fit: contain; border-radius: 4px; background: #efeee7; }
+.order-image-placeholder { color: #9ab19b; }
+.order-item-info h3 { color: #1c3a2d; font: 500 1.05rem Georgia, serif; }
+.order-details { border-color: #edf0eb; }
+.order-action { border-radius: 4px; background: #204b36; }
+.order-state { border-color: #e6e2d9; border-radius: 6px; background: #f1eee6; }
+.order-empty-icon { background: #e9e5dc; color: #b8715f; }
+@media (max-width: 600px) {
+  .order-container { width: calc(100% - 28px); }
+  .order-heading { margin: 34px 0 24px; }
+  .order-heading h1 { font-size: 2.8rem; }
+  .order-card-header { padding: 20px; }
+  .order-image { width: 64px; height: 76px; }
+}

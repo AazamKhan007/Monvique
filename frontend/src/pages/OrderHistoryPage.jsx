@@ -19,11 +19,12 @@ function dateLabel(value) {
 }
 
 function OrderImage({ item }) {
-  const [failed, setFailed] = useState(false);
-  if (!item.image || failed) {
+  const [failedSource, setFailedSource] = useState(null);
+  const source = item.image ? toAssetUrl(item.image) : "";
+  if (!source || failedSource === source) {
     return <div className="order-image order-image-placeholder" aria-hidden="true">M</div>;
   }
-  return <img className="order-image" src={toAssetUrl(item.image)} alt="" onError={() => setFailed(true)} />;
+  return <img className="order-image" src={source} alt="" onError={() => setFailedSource(source)} />;
 }
 
 export default function OrderHistoryPage() {
@@ -49,7 +50,7 @@ export default function OrderHistoryPage() {
         <Link to="/products" className="order-back">← Back to shopping</Link>
         <header className="order-heading">
           <div>
-            <p className="order-eyebrow">YOUR ACCOUNT</p>
+            <p className="order-eyebrow">A LITTLE LOOK BACK</p>
             <h1>Your orders<span>.</span></h1>
             <p>All your purchases, together in one place.</p>
           </div>
