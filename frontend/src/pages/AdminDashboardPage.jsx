@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
+import Logo from "../components/Logo";
 import "./AdminConsole.css";
 
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
-export default function AdminDashboard({ onSessionExpired, user }) {
+export default function AdminDashboard({ onSessionExpired, onLoggedOut, user }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const tab = searchParams.get("tab") === "users" ? "customers" : "overview";
+  const logout = async () => { try { await api.logout(); } finally { onLoggedOut(); navigate("/login"); } };
   return (
-    <main className="console-page">
+    <div className="console-app"><header className="console-topbar"><Link to="/products" className="console-wordmark" aria-label="Monvique admin home"><Logo /></Link><div><span className="console-account">{user?.name || "Admin"} <small>Admin</small></span><button type="button" className="console-text-button" onClick={logout}>Sign out</button></div></header><main className="console-page">
       <div className="console-container">
         <div className="console-breadcrumb"><Link to="/products">PRODUCTS</Link><span>/</span><span>ADMIN CONSOLE</span></div>
         <div className="console-heading"><div><p className="console-eyebrow">MONVIQUE / ADMIN</p><h1>Store overview<span>.</span></h1><p>Everything you need to keep your store moving.</p></div><Link className="console-button" to="/products/new">+ Add product</Link></div>
@@ -20,7 +23,7 @@ export default function AdminDashboard({ onSessionExpired, user }) {
         </nav>
         {tab === "overview" ? <Analytics onSessionExpired={onSessionExpired} /> : <UsersManagement onSessionExpired={onSessionExpired} currentUser={user} />}
       </div>
-    </main>
+    </main></div>
   );
 }
 

@@ -76,6 +76,7 @@ export default function App() {
     location.pathname !== "/login" &&
     location.pathname !== "/signup" &&
     location.pathname !== "/products" &&
+    location.pathname !== "/admin" &&
     location.pathname !== "/products/new" &&
     !location.pathname.endsWith("/edit")
   );
@@ -156,7 +157,10 @@ export default function App() {
           path="/admin"
           element={(
             <AdminRoute user={user}>
-              <AdminDashboardPage user={user} onSessionExpired={() => {
+              <AdminDashboardPage user={user} onLoggedOut={() => {
+                setUser(null);
+                setCartCount(0);
+              }} onSessionExpired={() => {
                 setUser(null);
                 setCartCount(0);
               }} />
