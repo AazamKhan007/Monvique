@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, toAssetUrl } from "../lib/api";
 import ProductImage from "../components/ProductImage";
+import "./ProductShopping.css";
+
+const isOutOfStock = (product) => product.availability === "Out of Stock";
 
 export default function UserProductsPage({ user, setCartCount, cartCount, onLoggedOut, onRequireAuth, sessionLoading }) {
   const navigate = useNavigate();
@@ -164,6 +167,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   };
 
   const addToCart = async (id) => {
+    if (products.some((product) => product._id === id && isOutOfStock(product))) return;
     if (sessionLoading) return;
     if (!user) {
       onRequireAuth("add items to your cart");
@@ -377,27 +381,30 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                       <p className="meta-line"><span>{product.category}</span><span>{product.brand}</span></p>
                       <p className="price-line">Rs. {product.price}</p>
                       {Number(product.discount) > 0 && <p className="discount-inline">{product.discount}% OFF</p>}
+                      {isOutOfStock(product) && <p className="shop-stock shop-stock--out">Out of stock</p>}
+                      {product.availability === "Low Stock" && <p className="shop-stock shop-stock--low">Low stock</p>}
 
                       <div className="inline-form card-cart-form">
                         <div className="qty-stepper compact-stepper">
-                          <button type="button" className="qty-btn" aria-label={`Decrease quantity for ${product.title}`} onClick={() => changeQty(product._id, -1)}>-</button>
+                          <button type="button" className="qty-btn" aria-label={`Decrease quantity for ${product.title}`} disabled={isOutOfStock(product) || normalizeQty(quantities[product._id] || 1) <= 1} onClick={() => changeQty(product._id, -1)}>-</button>
                           <input
                             type="number"
                             min="1"
                             className="card-qty-input"
                             aria-label={`Quantity for ${product.title}`}
                             value={normalizeQty(quantities[product._id] || 1)}
+                            disabled={isOutOfStock(product)}
                             onChange={(event) => setQty(product._id, event.target.value)}
                           />
-                          <button type="button" className="qty-btn" aria-label={`Increase quantity for ${product.title}`} onClick={() => changeQty(product._id, 1)}>+</button>
+                          <button type="button" className="qty-btn" aria-label={`Increase quantity for ${product.title}`} disabled={isOutOfStock(product)} onClick={() => changeQty(product._id, 1)}>+</button>
                         </div>
                         <button
                           type="button"
                           className="primary-btn"
-                          disabled={sessionLoading || Boolean(addingByProduct[product._id])}
+                          disabled={isOutOfStock(product) || sessionLoading || Boolean(addingByProduct[product._id])}
                           onClick={() => addToCart(product._id)}
                         >
-                          {sessionLoading ? "Checking session..." : addingByProduct[product._id] ? "Adding..." : "Add to Cart"}
+                          {isOutOfStock(product) ? "Out of stock" : sessionLoading ? "Checking session..." : addingByProduct[product._id] ? "Adding..." : "Add to Cart"}
                         </button>
                       </div>
                     </div>
