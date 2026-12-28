@@ -1,6 +1,6 @@
 const DEFAULT_API_BASE = import.meta.env.DEV
   ? "http://localhost:5000/api"
-  : "https://monvique-an7h.vercel.app/api";
+  : "/api";
 
 function normalizeApiBase(rawBase) {
   const base = String(rawBase || "").trim();
@@ -24,7 +24,11 @@ function normalizeApiBase(rawBase) {
   }
 }
 
-const PRIMARY_API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE || DEFAULT_API_BASE);
+// Production Vercel rewrites /api to the backend. Keep session cookies on the
+// storefront origin even if an older deployment still sets VITE_API_BASE.
+const PRIMARY_API_BASE = import.meta.env.DEV
+  ? normalizeApiBase(import.meta.env.VITE_API_BASE || DEFAULT_API_BASE)
+  : DEFAULT_API_BASE;
 const API_BASE_CANDIDATES = [PRIMARY_API_BASE, "/api"].filter((value, index, arr) => arr.indexOf(value) === index);
 const API_ORIGIN = /^https?:\/\//i.test(PRIMARY_API_BASE)
   ? PRIMARY_API_BASE.replace(/\/?api\/?$/, "")

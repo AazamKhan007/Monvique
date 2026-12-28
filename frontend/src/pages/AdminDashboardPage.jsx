@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../lib/api";
 import "../styles.css";
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ onSessionExpired }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("analytics");
 
@@ -44,12 +45,12 @@ export default function AdminDashboard() {
       <div className="admin-content">
         {activeTab === "analytics" && (
           <React.Suspense fallback={<div>Loading analytics...</div>}>
-            <Analytics />
+            <Analytics onSessionExpired={onSessionExpired} />
           </React.Suspense>
         )}
         {activeTab === "users" && (
           <React.Suspense fallback={<div>Loading users...</div>}>
-            <UsersManagement />
+            <UsersManagement onSessionExpired={onSessionExpired} />
           </React.Suspense>
         )}
       </div>
@@ -57,7 +58,7 @@ export default function AdminDashboard() {
   );
 }
 
-function Analytics() {
+function Analytics({ onSessionExpired }) {
   const [analytics, setAnalytics] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
@@ -69,11 +70,14 @@ function Analytics() {
   async function fetchAnalytics() {
     try {
       setLoading(true);
-      const { api } = await import("../lib/api");
       const data = await api.getAnalytics();
       setAnalytics(data.analytics);
       setError(null);
     } catch (err) {
+      if (err.status === 401) {
+        onSessionExpired();
+        return;
+      }
       setError(err.message || "Failed to load analytics");
       console.error(err);
     } finally {
@@ -171,7 +175,7 @@ function Analytics() {
   );
 }
 
-function UsersManagement() {
+function UsersManagement({ onSessionExpired }) {
   const [users, setUsers] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
@@ -185,11 +189,14 @@ function UsersManagement() {
   async function fetchUsers() {
     try {
       setLoading(true);
-      const { api } = await import("../lib/api");
       const data = await api.getAllUsers();
       setUsers(data.users);
       setError(null);
     } catch (err) {
+      if (err.status === 401) {
+        onSessionExpired();
+        return;
+      }
       setError(err.message || "Failed to load users");
       console.error(err);
     } finally {
@@ -200,7 +207,6 @@ function UsersManagement() {
   async function handleRoleChange(userId, newRole) {
     try {
       setRoleChanging((prev) => ({ ...prev, [userId]: true }));
-      const { api } = await import("../lib/api");
       await api.updateUserRole(userId, newRole);
       
       setUsers((prev) =>
@@ -210,7 +216,8 @@ function UsersManagement() {
       );
       setRoleChanging((prev) => ({ ...prev, [userId]: false }));
     } catch (err) {
-      alert("Failed to update role: " + err.message);
+      if (err.status === 401) onSessionExpired();
+      else alert("Failed to update role: " + err.message);
       setRoleChanging((prev) => ({ ...prev, [userId]: false }));
     }
   }
@@ -222,13 +229,13 @@ function UsersManagement() {
 
     try {
       setDeleting((prev) => ({ ...prev, [userId]: true }));
-      const { api } = await import("../lib/api");
       await api.deleteUser(userId);
       
       setUsers((prev) => prev.filter((user) => user.id !== userId));
       setDeleting((prev) => ({ ...prev, [userId]: false }));
     } catch (err) {
-      alert("Failed to delete user: " + err.message);
+      if (err.status === 401) onSessionExpired();
+      else alert("Failed to delete user: " + err.message);
       setDeleting((prev) => ({ ...prev, [userId]: false }));
     }
   }

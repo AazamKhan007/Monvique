@@ -23,8 +23,9 @@ function ProtectedRoute({ user, children }) {
 }
 
 function AdminRoute({ user, children }) {
+  const location = useLocation();
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
 
   if (user.role !== "admin") {
@@ -153,7 +154,10 @@ export default function App() {
           path="/admin"
           element={(
             <AdminRoute user={user}>
-              <AdminDashboardPage />
+              <AdminDashboardPage onSessionExpired={() => {
+                setUser(null);
+                setCartCount(0);
+              }} />
             </AdminRoute>
           )}
         />
