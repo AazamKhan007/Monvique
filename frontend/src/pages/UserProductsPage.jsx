@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, toAssetUrl } from "../lib/api";
 import ProductImage from "../components/ProductImage";
+import Logo from "../components/Logo";
 import "./ProductShopping.css";
 
 const isOutOfStock = (product) => product.availability === "Out of Stock";
@@ -21,6 +22,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   const [addingByProduct, setAddingByProduct] = useState({});
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [failedHeroSource, setFailedHeroSource] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -223,13 +225,14 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   const initials = (user?.name || "U").trim().charAt(0).toUpperCase() || "U";
   const heroProduct = products.find((item) => item.image && item.availability === "In Stock") ||
     products.find((item) => item.image && !isOutOfStock(item));
+  const heroSource = heroProduct ? toAssetUrl(heroProduct.image) : "";
 
   return (
     <div className="storefront-shell">
-      <div className="storefront-announcement">Thoughtful finds for every day <span> • </span> Discover something new</div>
+      <div className="storefront-announcement">THE LITTLE THINGS, ELEVATED <span>✳</span> Welcome to Monvique</div>
       <header className="site-header">
         <div className="container header-row">
-          <Link to="/products" className="brand">Monvique</Link>
+          <Link to="/products" className="brand" aria-label="Monvique home"><Logo /></Link>
           <div className="header-center-controls">
             <form className="inline-form search-form top-search" onSubmit={onSearch}>
               <input
@@ -287,26 +290,31 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
       <main className="container page-wrap">
         <section className="storefront-hero">
           <div className="storefront-hero-copy">
-            <span className="storefront-eyebrow"><span /> THE MONVIQUE EDIT</span>
-            <h1>Good finds.<br /><em>Every day.</em></h1>
-            <p>Discover pieces you'll love, picked for the moments that matter.</p>
-            <a className="storefront-hero-button" href="#shop-products">Explore the collection <span aria-hidden="true">↗</span></a>
+            <span className="storefront-eyebrow"><span /> A LITTLE MORE MONVIQUE</span>
+            <h1>Find your<br /><em>kind of good.</em></h1>
+            <p>Everyday essentials and unexpected finds, all together in one lovely place.</p>
+            <div className="storefront-hero-actions"><a className="storefront-hero-button" href="#shop-products">Explore the collection <span aria-hidden="true">↗</span></a><span className="storefront-hero-note">A GOOD FIND AWAITS ↓</span></div>
           </div>
           <div className="storefront-hero-art" aria-hidden="true">
-            <div className="storefront-art-orb" />
-            {heroProduct && <img src={toAssetUrl(heroProduct.image)} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
-            <span className="storefront-art-caption">THE EVERYDAY<br />COLLECTION <b>✳</b></span>
+            <div className="storefront-art-orb" /><div className="storefront-art-stamp">M<br /><span>THE EDIT</span></div>
+            <div className="storefront-art-panel">{heroSource && heroSource !== failedHeroSource ? <img src={heroSource} alt="" onError={() => setFailedHeroSource(heroSource)} /> : <span className="storefront-art-monogram">m.</span>}</div>
+            <span className="storefront-art-caption">A WORLD OF<br />GOOD FINDS <b>✳</b></span>
           </div>
         </section>
         <section className="storefront-trust" aria-label="Shopping features">
-          <span><b aria-hidden="true">✦</b> Discover new favourites</span>
-          <span><b aria-hidden="true">⌕</b> Browse by category</span>
-          <span><b aria-hidden="true">♡</b> Easy, secure checkout</span>
+          <span><b aria-hidden="true">✦</b> GOOD FINDS, ALL IN ONE PLACE</span>
+          <span><b aria-hidden="true">⌕</b> EXPLORE YOUR WAY</span>
+          <span><b aria-hidden="true">♡</b> CHECK OUT WITH RAZORPAY</span>
         </section>
         <section id="shop-products" className="page-toolbar single-side storefront-section-heading">
-          <div><span className="storefront-eyebrow">MADE FOR YOUR EVERYDAY</span><h2>Explore the collection<span>.</span></h2><p className="subtle-copy">Find your next favourite, all in one place.</p></div>
+          <div><span className="storefront-eyebrow">THE MONVIQUE MARKET</span><h2>Well, hello there<span>.</span></h2><p className="subtle-copy">Take a look around. Your next favourite is waiting.</p></div>
           {!loadingProducts && <span className="storefront-result-count">{filtered.length} {filtered.length === 1 ? "item" : "items"}</span>}
         </section>
+
+        {categories.length > 0 && <nav className="storefront-categories" aria-label="Shop by category">
+          <button type="button" className={selectedCategory === "all" ? "active" : ""} aria-pressed={selectedCategory === "all"} onClick={() => setSelectedCategory("all")}>All finds</button>
+          {categories.slice(0, 7).map((category) => <button key={category} type="button" className={selectedCategory === category ? "active" : ""} aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}>{category}</button>)}
+        </nav>}
 
         <section className="products-layout">
           <aside className="filters-panel">

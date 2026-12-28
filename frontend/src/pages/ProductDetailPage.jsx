@@ -161,25 +161,29 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
 
   if (!product) {
     return (
-      <main className="container page-wrap">
-        {error ? <p className="error-text">{error}</p> : <p className="empty">Product not found.</p>}
+      <main className="container page-wrap shopping-detail-page">
+        <Link to="/products" className="back-link subtle-back">← Back to products</Link>
+        {error ? <p className="error-text" role="alert">{error}</p> : <p className="empty">Product not found.</p>}
       </main>
     );
   }
 
   return (
     <main className="container page-wrap shopping-detail-page">
-      <Link to="/products" className="back-link subtle-back">← Back to products</Link>
+      <nav className="detail-breadcrumb" aria-label="Breadcrumb"><Link to="/products">Shop</Link><span aria-hidden="true">/</span>{product.category && <><span>{product.category}</span><span aria-hidden="true">/</span></>}<span aria-current="page">{product.title}</span></nav>
       <section className="detail-layout shopping-detail">
         <div className="detail-image-wrap">
+          <div className="detail-gallery-label"><span>MONVIQUE / THE COLLECTION</span><span>01</span></div>
           <ProductImage image={product.image} title={product.title} variant="detail" />
+          <p className="detail-gallery-caption"><span>THE DETAILS MATTER</span><span>{product.category || "MONVIQUE"}</span></p>
         </div>
         <div className="detail-content">
-          <p className="detail-eyebrow">{[product.brand, product.category].filter(Boolean).join(" · ")}</p>
+          <Link to="/products" className="detail-back">← Back to collection</Link>
+          <p className="detail-eyebrow"><span />{[product.brand, product.category].filter(Boolean).join(" / ")}</p>
           <h1>{product.title}</h1>
           <div className="detail-price-row"><p className="price-line large">{product.price != null && Number.isFinite(Number(product.price)) ? `₹${Number(product.price).toLocaleString("en-IN")}` : "Price unavailable"}</p>{Number(product.discount) > 0 && <span className="discount-inline">{product.discount}% OFF</span>}</div>
           {product.availability && <p className={`detail-availability${product.availability === "Out of Stock" ? " detail-availability--out" : ""}`}><span aria-hidden="true" />{product.availability}</p>}
-          {product.description && <div className="detail-description"><h2>About this product</h2><p className="desc">{product.description}</p></div>}
+          {product.description && <div className="detail-description"><h2>The details</h2><p className="desc">{product.description}</p></div>}
           <div className="action-stack">
             <div className="inline-form qty-form">
               <label htmlFor="qty">Quantity</label>
@@ -196,13 +200,13 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
                 <button type="button" className="qty-btn" aria-label="Increase quantity" disabled={product.availability === "Out of Stock"} onClick={() => syncQuantity(quantity + 1)}>+</button>
               </div>
               <button type="button" onClick={addToCart} disabled={product.availability === "Out of Stock" || sessionLoading || adding || buying}>
-                {product.availability === "Out of Stock" ? "Out of stock" : adding ? "Adding..." : "Add to Cart"}
+                {product.availability === "Out of Stock" ? "Out of stock" : adding ? "Adding..." : "Add to bag →"}
               </button>
             </div>
 
             <div className="inline-form qty-form buy-form">
               <button type="button" className="primary-btn" onClick={buyNow} disabled={product.availability === "Out of Stock" || sessionLoading || buying || adding}>
-                {buying ? "Opening payment..." : "Buy Now"}
+                {buying ? "Opening payment..." : "Buy now"}
               </button>
             </div>
           </div>

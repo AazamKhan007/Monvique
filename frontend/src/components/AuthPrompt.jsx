@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import Logo from "./Logo";
 import "./AuthPrompt.css";
 
 export default function AuthPrompt({ action, onClose }) {
@@ -37,7 +38,7 @@ export default function AuthPrompt({ action, onClose }) {
     <div className="auth-prompt-overlay" onClick={onClose}>
       <section ref={dialogRef} className="auth-prompt" role="dialog" aria-modal="true" aria-labelledby="auth-prompt-title" aria-describedby="auth-prompt-description" onClick={(event) => event.stopPropagation()}>
         <button ref={closeRef} type="button" className="auth-prompt-close" aria-label="Close" onClick={onClose}>×</button>
-        <span className="auth-prompt-mark" aria-hidden="true">M</span>
+        <Logo className="auth-prompt-logo" />
         <p className="auth-prompt-eyebrow">A LITTLE MORE TO LOVE</p>
         <h2 id="auth-prompt-title">Make it yours.</h2>
         <p id="auth-prompt-description">Sign in or create an account to {action || "continue shopping"}. You can keep browsing anytime.</p>

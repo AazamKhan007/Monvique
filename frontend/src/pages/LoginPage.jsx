@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
+import AuthLayout from "../components/AuthLayout";
 import "./AuthPage.css";
 
 export default function LoginPage({ onAuth }) {
@@ -28,12 +29,7 @@ export default function LoginPage({ onAuth }) {
   };
 
   return (
-    <main className="auth-wrap">
-      <section className="auth-card auth-page-card" aria-labelledby="auth-page-title">
-        <Link to={shopPath} className="auth-page-back">← Back to shopping</Link>
-        <p className="auth-page-eyebrow">WELCOME BACK</p>
-        <h1 id="auth-page-title">Sign in to Monvique</h1>
-        <p className="auth-page-intro">Pick up right where you left off.</p>
+    <AuthLayout title="Welcome back." description="Sign in to continue with your Monvique account." backTo={shopPath}>
         <form className="auth-form" onSubmit={submit}>
           <label htmlFor="auth-email">Email address</label>
           <input
@@ -61,7 +57,6 @@ export default function LoginPage({ onAuth }) {
           <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Signing in..." : "Sign in"}</button>
         </form>
         <p className="auth-note">New to Monvique? <Link to="/signup" state={{ from }}>Create one</Link></p>
-      </section>
-    </main>
+    </AuthLayout>
   );
 }

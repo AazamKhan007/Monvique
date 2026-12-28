@@ -252,3 +252,92 @@
     animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
 }
+
+/* Monvique wordmark, shared across the customer experience. */
+.monvique-logo { display: inline-flex; align-items: center; gap: 9px; color: #173d32; white-space: nowrap; line-height: 1; }
+.monvique-logo-mark { width: 35px; height: 35px; display: grid; place-items: center; flex: 0 0 35px; border-radius: 11px; background: #173d32; color: #f6f1e3; }
+.monvique-logo-mark svg { width: 27px; height: 27px; display: block; }
+.monvique-logo-word { font-family: Georgia, 'Times New Roman', serif; font-size: 1.76rem; font-weight: 700; letter-spacing: -.075em; text-transform: none; }
+.monvique-logo-dot { color: #df8f67; }
+
+/* Customer marketplace identity. */
+.storefront-shell { background: #f8f7f1; color: #183c32; }
+.storefront-shell .site-header, .customer-header { background: rgba(251, 250, 246, .97); border-color: #e7e9df; }
+.storefront-announcement { background: #143a30; color: #e9efe4; font-size: .62rem; letter-spacing: .13em; font-weight: 700; }
+.storefront-announcement span { color: #edac86; }
+.storefront-shell .header-row { min-height: 82px; }
+.storefront-shell .brand, .customer-header .brand { letter-spacing: normal; }
+.storefront-shell .top-search input { border-radius: 999px; background: #f0f2ea; border-color: #ebede4; }
+.storefront-shell .category-filter-select { border-color: #e8e9e1; border-radius: 999px; color: #325146; }
+.storefront-shell .cart-icon-btn, .customer-header .cart-icon-btn { background: #e8efe6; color: #173d32; }
+.storefront-shell .cart-count-badge, .customer-header .cart-count-badge { background: #db895f; }
+.storefront-shell .page-wrap { padding-top: 22px; }
+.storefront-hero { min-height: 425px; grid-template-columns: 1.05fr .95fr; background: #173d32; border-radius: 16px; }
+.storefront-hero::before { background: radial-gradient(circle at 70% 28%, #2b5848 0, transparent 35%), linear-gradient(120deg, #173d32, #1b4739); }
+.storefront-hero-copy { padding: clamp(35px, 5vw, 70px); }
+.storefront-hero .storefront-eyebrow { color: #d4e2d4; font-size: .64rem; letter-spacing: .17em; }
+.storefront-hero .storefront-eyebrow > span { background: #f0a47f; }
+.storefront-hero h1 { margin: 27px 0 19px; color: #faf8ed; font-size: clamp(3.1rem, 5.8vw, 5.7rem); line-height: .94; }
+.storefront-hero h1 em { color: #b8d0b8; }
+.storefront-hero-copy p { max-width: 340px; color: #d3dfd2; font-size: .96rem; }
+.storefront-hero-actions { display: flex; align-items: center; gap: 21px; flex-wrap: wrap; }
+.storefront-hero-button { margin-top: 26px; background: #f2a47d; color: #193b30; border-radius: 7px; padding: 15px 19px; }
+.storefront-hero-button:hover { background: #f7bd9b; }
+.storefront-hero-note { margin-top: 26px; color: #bed0bf; font-size: .57rem; letter-spacing: .14em; font-weight: 700; }
+.storefront-hero-art { min-height: 425px; overflow: visible; }
+.storefront-art-orb { width: min(31vw, 350px); background: #91ad92; opacity: .24; box-shadow: 0 0 0 45px rgba(214,229,198,.12), 0 0 0 90px rgba(214,229,198,.07); }
+.storefront-art-panel { position: relative; display: grid; place-items: center; width: min(55%, 260px); aspect-ratio: 4 / 5; padding: 20px; border: 1px solid rgba(255,255,255,.55); border-radius: 140px 140px 14px 14px; background: #e8e8d9; box-shadow: 0 26px 55px rgba(4,29,20,.22); transform: rotate(5deg); animation: monvique-panel-arrive .8s ease both; }
+.storefront-hero-art .storefront-art-panel img { width: 100%; height: 100%; max-height: 260px; object-fit: contain; filter: drop-shadow(0 12px 10px rgba(37, 60, 41, .14)); animation: none; }
+.storefront-art-monogram { color: #92ac92; font: italic 6rem Georgia, serif; }
+.storefront-art-stamp { position: absolute; z-index: 2; top: 43px; right: 15%; width: 68px; height: 68px; display: grid; align-content: center; justify-items: center; border: 1px solid #c4d6c2; border-radius: 50%; background: #f1ac83; color: #244638; font: italic 1.7rem Georgia, serif; transform: rotate(11deg); }
+.storefront-art-stamp span { font: 700 .43rem 'Segoe UI', sans-serif; letter-spacing: .11em; }
+.storefront-art-caption { right: 10%; bottom: 38px; color: #d5e3d2; font-size: .58rem; }
+.storefront-art-caption b { color: #f0a47f; }
+@keyframes monvique-panel-arrive { from { opacity: 0; transform: translateY(15px) rotate(2deg); } to { opacity: 1; transform: translateY(0) rotate(5deg); } }
+.storefront-trust { padding: 19px 6px; background: transparent; border-color: #e3e8dd; }
+.storefront-trust span { color: #5a7163; font-size: .63rem; letter-spacing: .07em; }
+.storefront-trust b { background: #e6eee3; color: #315d43; }
+.storefront-shell .storefront-section-heading { margin-top: 42px; }
+.storefront-section-heading h2 { color: #173d32; font-size: clamp(2rem, 3.5vw, 3rem); }
+.storefront-section-heading h2 span { color: #dd8c64; }
+.storefront-result-count { background: #ecefe7; color: #577061; }
+.storefront-categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 23px; }
+.storefront-categories button { min-height: 38px; padding: 9px 16px; border: 1px solid #dfe6d9; border-radius: 999px; background: transparent; color: #3f5e4c; font-size: .79rem; font-weight: 650; transition: background .2s, color .2s, border-color .2s; }
+.storefront-categories button:hover { background: #e9efe5; }
+.storefront-categories button.active { background: #214a38; border-color: #214a38; color: #fff; }
+.storefront-shell .filters-panel { border-radius: 14px; border-color: #e8ece2; box-shadow: none; }
+.storefront-shell .user-card { border-radius: 14px; border-color: #e9ede5; box-shadow: none; }
+.storefront-shell .user-card:hover { border-color: #cadbca; box-shadow: 0 16px 30px rgba(33,65,42,.08); }
+.storefront-shell .product-image, .storefront-shell .image-fallback { background: #f0f2e9; }
+.storefront-shell .primary-btn { border-radius: 8px; background: #214a38; border-color: #214a38; }
+.storefront-shell .discount-inline { background: #f9ebdf; color: #9c603e; }
+@media (max-width: 900px) {
+  .storefront-hero, .storefront-hero-art { min-height: 345px; }
+  .storefront-art-panel { width: min(62%, 220px); }
+  .storefront-hero-art .storefront-art-panel img { max-height: 210px; }
+}
+@media (max-width: 580px) {
+  .monvique-logo { gap: 7px; }
+  .monvique-logo-mark { width: 31px; height: 31px; flex-basis: 31px; border-radius: 9px; }
+  .monvique-logo-mark svg { width: 24px; height: 24px; }
+  .monvique-logo-word { font-size: 1.5rem; }
+  .storefront-shell .header-row { min-height: 0; }
+  .storefront-shell .page-wrap { padding-top: 14px; }
+  .storefront-hero { min-height: 320px; grid-template-columns: 1.14fr .86fr; border-radius: 13px; }
+  .storefront-hero-copy { padding: 30px 0 30px 22px; }
+  .storefront-hero h1 { font-size: clamp(2.65rem, 10vw, 3.6rem); margin: 21px 0 14px; }
+  .storefront-hero-copy p { font-size: .78rem; }
+  .storefront-hero-button { margin-top: 16px; font-size: .68rem; padding: 12px 11px; gap: 8px; }
+  .storefront-hero-note { display: none; }
+  .storefront-hero-art { min-height: 320px; overflow: hidden; }
+  .storefront-art-orb { width: 145px; }
+  .storefront-art-panel { width: 82%; max-width: 170px; padding: 13px; }
+  .storefront-hero-art .storefront-art-panel img { height: auto; max-height: 160px; }
+  .storefront-art-stamp { width: 48px; height: 48px; top: 49px; right: 10px; font-size: 1.2rem; }
+  .storefront-art-stamp span { font-size: .34rem; }
+  .storefront-art-caption { right: 12px; bottom: 18px; font-size: .48rem; }
+  .storefront-trust span { font-size: .55rem; }
+  .storefront-shell .storefront-section-heading { margin: 29px 0 19px; }
+  .storefront-categories { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  .storefront-categories button { flex: 0 0 auto; }
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import AuthPrompt from "./components/AuthPrompt";
+import Logo from "./components/Logo";
 import { api } from "./lib/api";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
@@ -63,8 +64,9 @@ export default function App() {
     return (
       <main className="centered-wrap">
         <div className="app-loading">
+          <Logo className="app-loading-brand" />
           <div className="spinner" />
-          <p>Loading your session...</p>
+          <p>Getting things ready...</p>
         </div>
       </main>
     );
@@ -74,6 +76,7 @@ export default function App() {
     location.pathname !== "/login" &&
     location.pathname !== "/signup" &&
     location.pathname !== "/products" &&
+    location.pathname !== "/admin" &&
     location.pathname !== "/products/new" &&
     !location.pathname.endsWith("/edit")
   );
@@ -154,7 +157,10 @@ export default function App() {
           path="/admin"
           element={(
             <AdminRoute user={user}>
-              <AdminDashboardPage onSessionExpired={() => {
+              <AdminDashboardPage user={user} onLoggedOut={() => {
+                setUser(null);
+                setCartCount(0);
+              }} onSessionExpired={() => {
                 setUser(null);
                 setCartCount(0);
               }} />

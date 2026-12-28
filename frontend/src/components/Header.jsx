@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
+import Logo from "./Logo";
 
 export default function Header({ cartCount = 0, user, onLoggedOut }) {
   const navigate = useNavigate();
@@ -52,7 +53,7 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
   return (
     <header className={`site-header${user?.role === "admin" ? "" : " customer-header"}`}>
       <div className="container header-row">
-        <Link to="/products" className="brand">Monvique</Link>
+        <Link to="/products" className="brand" aria-label="Monvique home"><Logo /></Link>
         <div className="header-right-block">
           {(!user || user.role === "user") && (
             <Link className="cart-link-btn cart-icon-btn" to="/cart" aria-label="Cart">
