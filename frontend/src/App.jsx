@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import AuthPrompt from "./components/AuthPrompt";
+import Logo from "./components/Logo";
 import { api } from "./lib/api";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
@@ -63,8 +64,9 @@ export default function App() {
     return (
       <main className="centered-wrap">
         <div className="app-loading">
+          <Logo className="app-loading-brand" />
           <div className="spinner" />
-          <p>Loading your session...</p>
+          <p>Getting things ready...</p>
         </div>
       </main>
     );
