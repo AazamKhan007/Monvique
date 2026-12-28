@@ -1,0 +1,12 @@
+.auth-page-card .auth-page-back { width: fit-content; color: #456b51; font-size: .85rem; font-weight: 600; text-decoration: none; }
+.auth-page-card .auth-page-back:hover { text-decoration: underline; }
+.auth-page-card .auth-page-eyebrow { margin: 12px 0 0; color: #718475; font-size: .68rem; font-weight: 700; letter-spacing: .16em; }
+.auth-page-card h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.3rem); line-height: 1.1; }
+.auth-page-card .auth-page-intro { margin: 0 0 8px; color: #617168; font-size: .92rem; }
+.auth-page-card .auth-form { gap: 7px; }
+.auth-page-card .auth-form label { margin-top: 8px; color: #304c3a; font-size: .82rem; font-weight: 700; }
+.auth-page-card .auth-form input { width: 100%; }
+.auth-page-card .auth-form button[type="submit"] { margin-top: 12px; }
+.auth-page-card .auth-page-error { margin: 8px 0 0; font-size: .88rem; }
+.auth-page-card .auth-note { margin: 4px 0 0; font-size: .9rem; }
+.auth-page-card .auth-note a { color: #245c3e; font-weight: 700; }

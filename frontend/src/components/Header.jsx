@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 
 export default function Header({ cartCount = 0, user, onLoggedOut }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -14,9 +15,15 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
       }
     };
 
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
     document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, []);
 
@@ -43,14 +50,14 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
   const initials = (user?.name || "U").trim().charAt(0).toUpperCase() || "U";
 
   return (
-    <header className="site-header">
+    <header className={`site-header${user?.role === "admin" ? "" : " customer-header"}`}>
       <div className="container header-row">
         <Link to="/products" className="brand">Monvique</Link>
         <div className="header-right-block">
           {(!user || user.role === "user") && (
             <Link className="cart-link-btn cart-icon-btn" to="/cart" aria-label="Cart">
               <span className="cart-icon-wrap">
-                <i className="fa-solid fa-cart-shopping" aria-hidden="true"></i>
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 4h2l2 11h10l3-8H6" /><circle cx="9" cy="19" r="1" /><circle cx="17" cy="19" r="1" /></svg>
                 <span className="cart-count-badge">{cartCount}</span>
               </span>
             </Link>
@@ -58,7 +65,7 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
           {user?.role === "admin" && <p className="session-note">Admin: <strong>{user?.name || "-"}</strong></p>}
 
           {!user ? (
-            <Link className="ghost-btn" to="/login" state={{ from: window.location.pathname }}>Sign in</Link>
+            <Link className="customer-header-signin" to="/login" state={{ from: `${location.pathname}${location.search}` }}>Sign in <span aria-hidden="true">↗</span></Link>
           ) : (
           <div className="avatar-menu-wrap" ref={menuRef}>
             <button
@@ -67,6 +74,7 @@ export default function Header({ cartCount = 0, user, onLoggedOut }) {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
+              aria-label="Account menu"
             >
               {initials}
             </button>

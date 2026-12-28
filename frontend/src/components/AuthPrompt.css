@@ -10,3 +10,5 @@
 .auth-prompt-primary { color: white; background: #193c2d; }
 .auth-prompt-secondary { color: #193c2d; border: 1px solid #cad6cb; }
 .auth-prompt-continue { margin-top: 18px; border: 0; padding: 5px; background: transparent; color: #657168; text-decoration: underline; cursor: pointer; }
+.auth-prompt :focus-visible { outline: 3px solid #db9b53; outline-offset: 3px; }
+@media (max-width: 420px) { .auth-prompt { padding: 32px 24px; } }

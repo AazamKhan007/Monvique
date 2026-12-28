@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import ProductImage from "../components/ProductImage";
+import "./ProductShopping.css";
 
 async function ensureRazorpayScript() {
   if (window.Razorpay) {
@@ -27,16 +28,23 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
   const [adding, setAdding] = useState(false);
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    let active = true;
     setLoadingDetail(true);
+    setProduct(null);
+    setError("");
+    setNotice("");
     api.getProduct(id)
       .then((data) => {
+        if (!active) return;
         setProduct(data.product);
         setQuantity(data.currentQuantity || 1);
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoadingDetail(false));
+      .catch((err) => { if (active) setError(err.message); })
+      .finally(() => { if (active) setLoadingDetail(false); });
+    return () => { active = false; };
   }, [id]);
 
   useEffect(() => {
@@ -51,6 +59,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
   };
 
   const addToCart = async () => {
+    if (!product || product.availability === "Out of Stock") return;
     if (sessionLoading) return;
     if (!user) { onRequireAuth("add items to your cart"); return; }
     if (adding) {
@@ -59,16 +68,21 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
 
     setAdding(true);
     try {
+      setError("");
+      setNotice("");
       const result = await api.addToCart(id, quantity);
       setCartCount(result.cartCount || 0);
+      setNotice("Added to your cart.");
     } catch (err) {
-      setError(err.message);
+      if (err?.status === 401) onRequireAuth("add items to your cart");
+      else setError(err.message);
     } finally {
       setAdding(false);
     }
   };
 
   const buyNow = async () => {
+    if (!product || product.availability === "Out of Stock") return;
     if (sessionLoading) return;
     if (!user) { onRequireAuth("place your order"); return; }
     if (buying) {
@@ -78,6 +92,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
     setBuying(true);
     try {
       setError("");
+      setNotice("");
       const scriptReady = await ensureRazorpayScript();
       if (!scriptReady) {
         throw new Error("Razorpay SDK failed to load");
@@ -153,46 +168,46 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
   }
 
   return (
-    <main className="container page-wrap">
-      <Link to="/products" className="back-link subtle-back">Back to products</Link>
-      <section className="detail-layout">
+    <main className="container page-wrap shopping-detail-page">
+      <Link to="/products" className="back-link subtle-back">← Back to products</Link>
+      <section className="detail-layout shopping-detail">
         <div className="detail-image-wrap">
           <ProductImage image={product.image} title={product.title} variant="detail" />
         </div>
         <div className="detail-content">
+          <p className="detail-eyebrow">{[product.brand, product.category].filter(Boolean).join(" · ")}</p>
           <h1>{product.title}</h1>
-          <p className="price-line large">Rs. {product.price}</p>
-          <p><strong>Category:</strong> {product.category}</p>
-          <p><strong>Brand:</strong> {product.brand}</p>
-          <p><strong>Availability:</strong> {product.availability}</p>
-          {Number(product.discount) > 0 && <p><strong>Discount:</strong> {product.discount}% OFF</p>}
-          <p className="desc">{product.description || "No description available."}</p>
+          <div className="detail-price-row"><p className="price-line large">{product.price != null && Number.isFinite(Number(product.price)) ? `₹${Number(product.price).toLocaleString("en-IN")}` : "Price unavailable"}</p>{Number(product.discount) > 0 && <span className="discount-inline">{product.discount}% OFF</span>}</div>
+          {product.availability && <p className={`detail-availability${product.availability === "Out of Stock" ? " detail-availability--out" : ""}`}><span aria-hidden="true" />{product.availability}</p>}
+          {product.description && <div className="detail-description"><h2>About this product</h2><p className="desc">{product.description}</p></div>}
           <div className="action-stack">
             <div className="inline-form qty-form">
               <label htmlFor="qty">Quantity</label>
               <div className="qty-stepper detail-stepper">
-                <button type="button" className="qty-btn" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => syncQuantity(quantity - 1)}>-</button>
+                <button type="button" className="qty-btn" aria-label="Decrease quantity" disabled={product.availability === "Out of Stock" || quantity <= 1} onClick={() => syncQuantity(quantity - 1)}>-</button>
                 <input
                   id="qty"
                   type="number"
                   min="1"
                   value={quantity}
+                  disabled={product.availability === "Out of Stock"}
                   onChange={(event) => syncQuantity(event.target.value)}
                 />
-                <button type="button" className="qty-btn" aria-label="Increase quantity" onClick={() => syncQuantity(quantity + 1)}>+</button>
+                <button type="button" className="qty-btn" aria-label="Increase quantity" disabled={product.availability === "Out of Stock"} onClick={() => syncQuantity(quantity + 1)}>+</button>
               </div>
-              <button type="button" onClick={addToCart} disabled={sessionLoading || adding || buying}>
-                {adding ? "Adding..." : "Add to Cart"}
+              <button type="button" onClick={addToCart} disabled={product.availability === "Out of Stock" || sessionLoading || adding || buying}>
+                {product.availability === "Out of Stock" ? "Out of stock" : adding ? "Adding..." : "Add to Cart"}
               </button>
             </div>
 
             <div className="inline-form qty-form buy-form">
-              <button type="button" className="primary-btn" onClick={buyNow} disabled={sessionLoading || buying || adding}>
+              <button type="button" className="primary-btn" onClick={buyNow} disabled={product.availability === "Out of Stock" || sessionLoading || buying || adding}>
                 {buying ? "Opening payment..." : "Buy Now"}
               </button>
             </div>
           </div>
-          {error && <p className="error-text">{error}</p>}
+          {notice && <p className="detail-notice" role="status">{notice} <Link to="/cart">View cart →</Link></p>}
+          {error && <p className="error-text" role="alert">{error}</p>}
         </div>
       </section>
     </main>

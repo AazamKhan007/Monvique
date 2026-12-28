@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, toAssetUrl } from "../lib/api";
 import ProductImage from "../components/ProductImage";
+import "./ProductShopping.css";
+
+const isOutOfStock = (product) => product.availability === "Out of Stock";
 
 export default function UserProductsPage({ user, setCartCount, cartCount, onLoggedOut, onRequireAuth, sessionLoading }) {
   const navigate = useNavigate();
@@ -68,9 +71,15 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
       }
     };
 
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
     document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, []);
 
@@ -164,6 +173,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   };
 
   const addToCart = async (id) => {
+    if (products.some((product) => product._id === id && isOutOfStock(product))) return;
     if (sessionLoading) return;
     if (!user) {
       onRequireAuth("add items to your cart");
@@ -211,6 +221,8 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   };
 
   const initials = (user?.name || "U").trim().charAt(0).toUpperCase() || "U";
+  const heroProduct = products.find((item) => item.image && item.availability === "In Stock") ||
+    products.find((item) => item.image && !isOutOfStock(item));
 
   return (
     <div className="storefront-shell">
@@ -257,6 +269,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
+                aria-label="Account menu"
               >
                 {initials}
               </button>
@@ -281,7 +294,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
           </div>
           <div className="storefront-hero-art" aria-hidden="true">
             <div className="storefront-art-orb" />
-            {products.find((item) => item.image) && <img src={toAssetUrl(products.find((item) => item.image).image)} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+            {heroProduct && <img src={toAssetUrl(heroProduct.image)} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
             <span className="storefront-art-caption">THE EVERYDAY<br />COLLECTION <b>✳</b></span>
           </div>
         </section>
@@ -332,7 +345,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                   aria-label="Maximum price"
                 />
               </div>
-              <p className="filter-value"> Rs. {selectedMinPrice} - Rs. {selectedMaxPrice}</p>
+              <p className="filter-value">₹{selectedMinPrice.toLocaleString("en-IN")} – ₹{selectedMaxPrice.toLocaleString("en-IN")}</p>
             </div>
 
             <div className="filter-block">
@@ -375,29 +388,32 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                     <div className="card-content">
                       <Link to={`/products/${product._id}`} className="detail-link-title"><h3>{product.title}</h3></Link>
                       <p className="meta-line"><span>{product.category}</span><span>{product.brand}</span></p>
-                      <p className="price-line">Rs. {product.price}</p>
+                      <p className="price-line">₹{Number(product.price).toLocaleString("en-IN")}</p>
                       {Number(product.discount) > 0 && <p className="discount-inline">{product.discount}% OFF</p>}
+                      {isOutOfStock(product) && <p className="shop-stock shop-stock--out">Out of stock</p>}
+                      {product.availability === "Low Stock" && <p className="shop-stock shop-stock--low">Low stock</p>}
 
                       <div className="inline-form card-cart-form">
                         <div className="qty-stepper compact-stepper">
-                          <button type="button" className="qty-btn" aria-label={`Decrease quantity for ${product.title}`} onClick={() => changeQty(product._id, -1)}>-</button>
+                          <button type="button" className="qty-btn" aria-label={`Decrease quantity for ${product.title}`} disabled={isOutOfStock(product) || normalizeQty(quantities[product._id] || 1) <= 1} onClick={() => changeQty(product._id, -1)}>-</button>
                           <input
                             type="number"
                             min="1"
                             className="card-qty-input"
                             aria-label={`Quantity for ${product.title}`}
                             value={normalizeQty(quantities[product._id] || 1)}
+                            disabled={isOutOfStock(product)}
                             onChange={(event) => setQty(product._id, event.target.value)}
                           />
-                          <button type="button" className="qty-btn" aria-label={`Increase quantity for ${product.title}`} onClick={() => changeQty(product._id, 1)}>+</button>
+                          <button type="button" className="qty-btn" aria-label={`Increase quantity for ${product.title}`} disabled={isOutOfStock(product)} onClick={() => changeQty(product._id, 1)}>+</button>
                         </div>
                         <button
                           type="button"
                           className="primary-btn"
-                          disabled={sessionLoading || Boolean(addingByProduct[product._id])}
+                          disabled={isOutOfStock(product) || sessionLoading || Boolean(addingByProduct[product._id])}
                           onClick={() => addToCart(product._id)}
                         >
-                          {sessionLoading ? "Checking session..." : addingByProduct[product._id] ? "Adding..." : "Add to Cart"}
+                          {isOutOfStock(product) ? "Out of stock" : sessionLoading ? "Checking session..." : addingByProduct[product._id] ? "Adding..." : "Add to Cart"}
                         </button>
                       </div>
                     </div>

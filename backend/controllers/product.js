@@ -67,6 +67,31 @@ function getPreparedCartItems(user) {
   return user.cart.filter((item) => item.product);
 }
 
+function isUnavailable(product) {
+  return product?.availability === "Out of Stock";
+}
+
+function unavailableCartItem(user) {
+  return getPreparedCartItems(user).find((item) => isUnavailable(item.product));
+}
+
+function rejectUnavailableCart(user, res) {
+  const item = unavailableCartItem(user);
+  if (!item) return false;
+  res.status(409).json({ message: `${item.product.title} is out of stock. Remove it from your cart to continue.` });
+  return true;
+}
+
+const inlineImagePattern = /^data:(image\/(?:jpeg|png|webp|gif));base64,([\s\S]+)$/i;
+
+function toClientProduct(product) {
+  if (!product) return product;
+  const value = typeof product.toObject === "function" ? product.toObject() : product;
+  if (!inlineImagePattern.test(String(value.image || ""))) return value;
+  const version = new Date(value.updated_at || value.created_at || 0).getTime() || 0;
+  return { ...value, image: `/api/product/${value._id}/image?v=${version}` };
+}
+
 function getCartSummary(user) {
   const cartItems = getPreparedCartItems(user);
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -115,7 +140,7 @@ async function handleGetAllProducts(req, res) {
       : {};
 
     const products = await Product.find(filter).sort({ created_at: -1 });
-    return res.json({ products });
+    return res.json({ products: products.map(toClientProduct) });
   } catch (error) {
     return res.status(500).json({ message: "Failed to fetch products" });
   }
@@ -137,9 +162,24 @@ async function handleGetProductDetail(req, res) {
       currentQuantity = existingItem ? existingItem.quantity : 1;
     }
 
-    return res.json({ product, currentQuantity });
+    return res.json({ product: toClientProduct(product), currentQuantity });
   } catch (error) {
     return res.status(500).json({ message: "Failed to fetch product detail" });
+  }
+}
+
+async function handleGetProductImage(req, res) {
+  try {
+    const product = await Product.findById(req.params.id).select("image");
+    const match = inlineImagePattern.exec(String(product?.image || ""));
+    if (!match) return res.status(404).json({ message: "Image not found" });
+
+    const bytes = Buffer.from(match[2], "base64");
+    res.set("Cache-Control", "public, max-age=86400");
+    res.type(match[1].toLowerCase());
+    return res.send(bytes);
+  } catch (error) {
+    return res.status(404).json({ message: "Image not found" });
   }
 }
 
@@ -232,6 +272,10 @@ async function handleUpsertCartItem(req, res) {
       return res.status(404).json({ message: "Product not found" });
     }
 
+    if (isUnavailable(product)) {
+      return res.status(409).json({ message: "This product is out of stock" });
+    }
+
     const user = await User.findById(req.session.user.id);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -269,6 +313,10 @@ async function handleBuyNow(req, res) {
       return res.status(404).json({ message: "Product not found" });
     }
 
+    if (isUnavailable(product)) {
+      return res.status(409).json({ message: "This product is out of stock" });
+    }
+
     const user = await User.findById(req.session.user.id);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -299,7 +347,14 @@ async function handleGetCart(req, res) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    return res.json(getCartSummary(user));
+    const summary = getCartSummary(user);
+    return res.json({
+      ...summary,
+      cartItems: summary.cartItems.map((item) => ({
+        product: toClientProduct(item.product),
+        quantity: item.quantity,
+      })),
+    });
   } catch (error) {
     return res.status(500).json({ message: "Failed to fetch cart" });
   }
@@ -324,6 +379,11 @@ async function handleUpdateCartQuantity(req, res) {
     }
 
     const action = req.body.action;
+    if (action !== "decrement" && (action === "increment" || sanitizeQuantity(req.body.quantity) > existingItem.quantity)) {
+      const product = await Product.findById(productId);
+      if (!product) return res.status(404).json({ message: "Product not found" });
+      if (isUnavailable(product)) return res.status(409).json({ message: "This product is out of stock" });
+    }
     if (action === "increment") {
       existingItem.quantity += 1;
     } else if (action === "decrement") {
@@ -392,6 +452,8 @@ async function handleCheckout(req, res) {
 
     const { totalItems, totalAmount } = getCartSummary(user);
 
+    if (rejectUnavailableCart(user, res)) return;
+
     user.cart = [];
     await user.save();
 
@@ -422,6 +484,7 @@ async function handleCreateCheckoutOrder(req, res) {
     }
 
     const { totalItems, totalAmount } = getCartSummary(user);
+    if (rejectUnavailableCart(user, res)) return;
     if (totalItems <= 0 || totalAmount <= 0) {
       return res.status(400).json({ message: "Cart is empty" });
     }
@@ -530,6 +593,10 @@ async function handleCreateBuyNowOrder(req, res) {
     const product = await Product.findById(id);
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
+    }
+
+    if (isUnavailable(product)) {
+      return res.status(409).json({ message: "This product is out of stock" });
     }
 
     const totalAmount = quantity * product.price;
@@ -642,6 +709,7 @@ async function handleGetOrderHistory(req, res) {
 module.exports = {
   handleGetAllProducts,
   handleGetProductDetail,
+  handleGetProductImage,
   createNewProduct,
   handleUpdateProductById,
   handleDeleteProductById,
