@@ -1,232 +1,31 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, toAssetUrl } from "../lib/api";
+import Logo from "../components/Logo";
+import "./AdminConsole.css";
 
-const initialState = {
-  title: "",
-  description: "",
-  category: "",
-  brand: "",
-  price: "",
-  discount: "0",
-  availability: "",
-};
-
-const CATEGORY_OPTIONS = [
-  "Electronics",
-  "Fashion",
-  "Home & Kitchen",
-  "Beauty",
-  "Sports",
-  "Books",
-  "Toys",
-  "Grocery",
-];
-
-const OTHER_CATEGORY_VALUE = "__other__";
+const initialState = { title: "", description: "", category: "Electronics", brand: "", price: "", discount: "0", availability: "" };
+const categories = ["Electronics", "Fashion", "Home & Kitchen", "Beauty", "Sports", "Books", "Toys", "Grocery"];
+const OTHER = "__other__";
 
 export default function ProductFormPage({ mode = "create" }) {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const [form, setForm] = useState(initialState);
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [customCategory, setCustomCategory] = useState("");
-  const [imageFile, setImageFile] = useState(null);
-  const [currentImage, setCurrentImage] = useState("");
-  const [error, setError] = useState("");
-
-  const isEdit = mode === "edit";
-  const heading = useMemo(() => (isEdit ? "Edit Product" : "Add New Product"), [isEdit]);
-
-  useEffect(() => {
-    if (!isEdit || !id) {
-      return;
-    }
-
-    api.getProduct(id)
-      .then((data) => {
-        const product = data.product;
-        const loadedCategory = product.category || "";
-        const hasPresetCategory = CATEGORY_OPTIONS.includes(loadedCategory);
-
-        setForm({
-          title: product.title || "",
-          description: product.description || "",
-          category: loadedCategory,
-          brand: product.brand || "",
-          price: String(product.price ?? ""),
-          discount: String(product.discount ?? 0),
-          availability: product.availability || "",
-        });
-        setSelectedCategory(hasPresetCategory ? loadedCategory : OTHER_CATEGORY_VALUE);
-        setCustomCategory(hasPresetCategory ? "" : loadedCategory);
-        setCurrentImage(product.image || "");
-      })
-      .catch((err) => setError(err.message));
-  }, [id, isEdit]);
-
-  useEffect(() => {
-    if (isEdit) {
-      return;
-    }
-
-    if (selectedCategory) {
-      return;
-    }
-
-    const defaultCategory = CATEGORY_OPTIONS[0] || "";
-    setSelectedCategory(defaultCategory);
-    setForm((prev) => ({ ...prev, category: defaultCategory }));
-  }, [isEdit, selectedCategory]);
-
-  const onSubmit = async (event) => {
-    event.preventDefault();
-    setError("");
-
-    const resolvedCategory = selectedCategory === OTHER_CATEGORY_VALUE
-      ? customCategory.trim()
-      : selectedCategory;
-
-    if (!resolvedCategory) {
-      setError("Please select or enter a category.");
-      return;
-    }
-
-    try {
-      const payload = new FormData();
-      payload.append("title", form.title);
-      payload.append("description", form.description);
-      payload.append("category", resolvedCategory);
-      payload.append("brand", form.brand);
-      payload.append("availability", form.availability);
-      payload.append("discount", form.discount);
-      payload.append("price", form.price);
-      if (imageFile) {
-        payload.append("image", imageFile);
-      }
-
-      if (isEdit) {
-        await api.updateProduct(id, payload);
-      } else {
-        await api.createProduct(payload);
-      }
-
-      navigate("/products");
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  return (
-    <div className="form-container">
-      <div className="page-top">
-        <h2>{heading}</h2>
-        <Link to="/products" className="back-link">Back to Home</Link>
-      </div>
-
-      <form onSubmit={onSubmit} className="product-form">
-        <input
-          type="text"
-          placeholder="Product title"
-          required
-          value={form.title}
-          onChange={(e) => setForm({ ...form, title: e.target.value })}
-        />
-        <textarea
-          placeholder="Product description (optional)"
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-        />
-        <label htmlFor="category">Category:</label>
-        <select
-          id="category"
-          required
-          value={selectedCategory}
-          onChange={(e) => {
-            const value = e.target.value;
-            setSelectedCategory(value);
-
-            if (value === OTHER_CATEGORY_VALUE) {
-              setForm((prev) => ({ ...prev, category: customCategory.trim() }));
-              return;
-            }
-
-            setCustomCategory("");
-            setForm((prev) => ({ ...prev, category: value }));
-          }}
-        >
-          {CATEGORY_OPTIONS.map((category) => (
-            <option key={category} value={category}>{category}</option>
-          ))}
-          <option value={OTHER_CATEGORY_VALUE}>Other</option>
-        </select>
-        {selectedCategory === OTHER_CATEGORY_VALUE && (
-          <input
-            type="text"
-            placeholder="Enter custom category"
-            required
-            value={customCategory}
-            onChange={(e) => {
-              const value = e.target.value;
-              setCustomCategory(value);
-              setForm((prev) => ({ ...prev, category: value }));
-            }}
-          />
-        )}
-        <input
-          type="text"
-          placeholder="Product brand"
-          required
-          value={form.brand}
-          onChange={(e) => setForm({ ...form, brand: e.target.value })}
-        />
-        <label htmlFor="availability">Availability:</label>
-        <select
-          id="availability"
-          required
-          value={form.availability}
-          onChange={(e) => setForm({ ...form, availability: e.target.value })}
-        >
-          <option value="">Select Availability</option>
-          <option value="In Stock">In Stock</option>
-          <option value="Out of Stock">Out of Stock</option>
-          <option value="Low Stock">Low Stock</option>
-        </select>
-        <input
-          type="number"
-          min="0"
-          max="100"
-          required
-          placeholder="Discount (%)"
-          value={form.discount}
-          onChange={(e) => setForm({ ...form, discount: e.target.value })}
-        />
-        <input
-          type="number"
-          required
-          placeholder="Product price"
-          value={form.price}
-          onChange={(e) => setForm({ ...form, price: e.target.value })}
-        />
-
-        {isEdit && currentImage && (
-          <>
-            <p className="current-image-label">Current image:</p>
-            <img src={toAssetUrl(currentImage)} alt={form.title || "Product"} className="form-image-preview" />
-          </>
-        )}
-
-        <label htmlFor="image">{isEdit ? "Upload new image (optional)" : "Upload product image"}</label>
-        <input
-          id="image"
-          type="file"
-          accept="image/*"
-          onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-        />
-
-        {error && <p className="error-text">{error}</p>}
-        <button type="submit">{isEdit ? "Update Product" : "Add Product"}</button>
-      </form>
-    </div>
-  );
+  const { id } = useParams(); const navigate = useNavigate(); const isEdit = mode === "edit";
+  const [form, setForm] = useState(initialState); const [category, setCategory] = useState("Electronics"); const [customCategory, setCustomCategory] = useState("");
+  const [imageFile, setImageFile] = useState(null); const [currentImage, setCurrentImage] = useState(""); const [preview, setPreview] = useState("");
+  const [error, setError] = useState(""); const [loadFailed, setLoadFailed] = useState(false); const [loading, setLoading] = useState(isEdit); const [submitting, setSubmitting] = useState(false);
+  useEffect(() => { if (!isEdit || !id) return; let active = true; setLoading(true); api.getProduct(id).then(({product}) => { if (!active) return; const cat = product.category || ""; setForm({title: product.title || "", description: product.description || "", category: cat, brand: product.brand || "", price: String(product.price ?? ""), discount: String(product.discount ?? 0), availability: product.availability || ""}); setCategory(categories.includes(cat) ? cat : OTHER); setCustomCategory(categories.includes(cat) ? "" : cat); setCurrentImage(product.image || ""); }).catch((err)=>{ if(active) { setError(err.message || "Could not load product."); setLoadFailed(true); } }).finally(()=>{if(active) setLoading(false);}); return ()=>{active=false;}; }, [id,isEdit]);
+  useEffect(() => { if (!imageFile) {setPreview("");return;} const url=URL.createObjectURL(imageFile); setPreview(url); return ()=>URL.revokeObjectURL(url); }, [imageFile]);
+  const update = (field, value) => setForm((prev)=>({...prev,[field]:value}));
+  const submit = async (event) => { event.preventDefault(); if (submitting) return; setError(""); const resolvedCategory = category === OTHER ? customCategory.trim() : category; if (!resolvedCategory) {setError("Please enter a category.");return;} setSubmitting(true); try { const payload = new FormData(); ["title","description","brand","availability","discount","price"].forEach((key)=>payload.append(key, form[key])); payload.append("category",resolvedCategory); if (imageFile) payload.append("image",imageFile); if(isEdit) await api.updateProduct(id,payload); else await api.createProduct(payload); navigate("/products"); } catch(err) { setError(err.message || "Could not save the product."); } finally {setSubmitting(false);} };
+  const imageSrc = preview || (currentImage ? toAssetUrl(currentImage) : "");
+  return <div className="console-app"><header className="console-topbar"><Link to="/products" className="console-wordmark"><Logo /></Link><Link className="console-text-link" to="/products">← Back to catalogue</Link></header><main className="console-page"><div className="console-container console-form-container">
+    <div className="console-breadcrumb"><Link to="/products">PRODUCTS</Link><span>/</span><span>{isEdit ? "EDIT PRODUCT" : "NEW PRODUCT"}</span></div>
+    <div className="console-heading"><div><p className="console-eyebrow">YOUR CATALOGUE</p><h1>{isEdit ? "Edit product" : "Add a product"}<span>.</span></h1><p>{isEdit ? "Update the details customers see." : "Add the details customers need to discover it."}</p></div></div>
+    {loading ? <p className="console-state" role="status">Loading product details...</p> : loadFailed ? <p className="console-error" role="alert">{error}</p> : <form className="console-editor" onSubmit={submit}>
+      <div className="console-editor-main"><section className="console-panel"><div className="console-panel-heading"><div><p className="console-eyebrow">THE BASICS</p><h2>Product details</h2><p>Tell customers what makes this product special.</p></div></div>
+        <div className="console-fields"><label className="console-full">Product name <input name="title" required value={form.title} onChange={(e)=>update("title",e.target.value)} placeholder="e.g. Everyday canvas tote" /></label><label className="console-full">Description <span>Optional</span><textarea name="description" rows="5" value={form.description} onChange={(e)=>update("description",e.target.value)} placeholder="A little more about this product" /></label><label>Category <select value={category} required onChange={(e)=>setCategory(e.target.value)}>{categories.map((item)=><option key={item}>{item}</option>)}<option value={OTHER}>Other</option></select></label><label>Brand <input name="brand" required value={form.brand} onChange={(e)=>update("brand",e.target.value)} placeholder="Brand name" /></label>{category===OTHER && <label className="console-full">Custom category <input required value={customCategory} onChange={(e)=>setCustomCategory(e.target.value)} placeholder="Enter category" /></label>}</div>
+      </section><section className="console-panel"><div className="console-panel-heading"><div><p className="console-eyebrow">PRICING & STOCK</p><h2>Set your details</h2></div></div><div className="console-fields"><label>Price (₹) <input type="number" name="price" min="0" step="0.01" required value={form.price} onChange={(e)=>update("price",e.target.value)} placeholder="0.00" /></label><label>Discount (%) <input type="number" name="discount" min="0" max="100" required value={form.discount} onChange={(e)=>update("discount",e.target.value)} /></label><label className="console-full">Availability <select value={form.availability} required onChange={(e)=>update("availability",e.target.value)}><option value="">Select availability</option><option>In Stock</option><option>Low Stock</option><option>Out of Stock</option></select></label></div></section></div>
+      <aside className="console-editor-aside"><section className="console-panel"><p className="console-eyebrow">PRODUCT IMAGE</p><h2>Make it visual</h2><p className="console-help">Choose a clear image to help customers find your product.</p><div className="console-image-preview">{imageSrc ? <img src={imageSrc} alt={`Preview of ${form.title || "product"}`} onError={(e)=>{e.currentTarget.style.display="none";}} /> : <span>No image selected</span>}</div><label className="console-upload" htmlFor="product-image">{isEdit ? "Choose a replacement image" : "Choose an image"}</label><input id="product-image" type="file" accept="image/*" onChange={(e)=>setImageFile(e.target.files?.[0] || null)} /><p className="console-help">Image upload is optional.</p></section><div className="console-editor-actions">{error && <p className="console-error" role="alert">{error}</p>}<button className="console-button" type="submit" disabled={submitting}>{submitting ? "Saving..." : isEdit ? "Save changes" : "Add product"}</button><Link to="/products" className="console-cancel">Cancel</Link></div></aside>
+    </form>}
+  </div></main></div>;
 }
