@@ -200,7 +200,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
                 <button type="button" className="qty-btn" aria-label="Increase quantity" disabled={product.availability === "Out of Stock"} onClick={() => syncQuantity(quantity + 1)}>+</button>
               </div>
               <button type="button" onClick={addToCart} disabled={product.availability === "Out of Stock" || sessionLoading || adding || buying}>
-                {product.availability === "Out of Stock" ? "Out of stock" : adding ? "Adding..." : "Add to bag  ↗"}
+                {product.availability === "Out of Stock" ? "Out of stock" : adding ? "Adding..." : "Add to bag →"}
               </button>
             </div>
 

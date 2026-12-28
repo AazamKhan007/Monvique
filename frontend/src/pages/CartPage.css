@@ -59,6 +59,9 @@
 .customer-cart .cart-items-block { gap: 0; border-top: 1px solid #dbdfd6; }
 .customer-cart .cart-item { grid-template-columns: 154px minmax(0, 1fr) auto; padding: 22px 0; gap: 22px; background: transparent; border: 0; border-bottom: 1px solid #dbdfd6; border-radius: 0; box-shadow: none; }
 .customer-cart .cart-item img, .customer-cart .cart-fallback { width: 154px; height: 154px; padding: 14px; border: 0; border-radius: 4px; background: #eeece4; object-fit: contain; }
+.customer-cart .cart-fallback { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; color: #829b86; text-align: center; }
+.customer-cart .cart-fallback span { font: 30px Georgia, serif; line-height: 1; }
+.customer-cart .cart-fallback small { color: #75877b; font-size: 9px; line-height: 1.2; }
 .customer-cart .cart-item-info h3 { color: #1c3a2d; font-family: Georgia, serif; font-weight: 500; font-size: 1.2rem; }
 .customer-cart .cart-item-info p { color: #89958a; font-size: .76rem; }
 .customer-cart .cart-item-info .price-line { color: #233e30; font-size: .97rem; margin-top: 15px; }

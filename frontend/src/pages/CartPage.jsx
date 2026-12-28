@@ -23,7 +23,7 @@ function CartImage({ product }) {
   const source = product.image ? toAssetUrl(product.image) : "";
   return source && failedSource !== source
     ? <img src={source} alt={product.title} onError={() => setFailedSource(source)} />
-    : <div className="image-fallback cart-fallback" role="img" aria-label={`Image unavailable for ${product.title}`}>Image coming soon</div>;
+    : <div className="image-fallback cart-fallback" role="img" aria-label={`Image unavailable for ${product.title}`}><span aria-hidden="true">M</span><small>Image unavailable</small></div>;
 }
 
 export default function CartPage({ setCartCount }) {
