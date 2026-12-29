@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import ProductImage from "../components/ProductImage";
+import QuantityControl from "../components/QuantityControl";
 import "./ProductShopping.css";
 
 async function ensureRazorpayScript() {
@@ -131,7 +132,7 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
           contact: user?.phone || "",
         },
         theme: {
-          color: "#3399cc",
+          color: "#087F68",
         },
       };
 
@@ -186,19 +187,17 @@ export default function ProductDetailPage({ user, setCartCount, onRequireAuth, s
           {product.description && <div className="detail-description"><h2>The details</h2><p className="desc">{product.description}</p></div>}
           <div className="action-stack">
             <div className="inline-form qty-form">
-              <label htmlFor="qty">Quantity</label>
-              <div className="qty-stepper detail-stepper">
-                <button type="button" className="qty-btn" aria-label="Decrease quantity" disabled={product.availability === "Out of Stock" || quantity <= 1} onClick={() => syncQuantity(quantity - 1)}>-</button>
-                <input
-                  id="qty"
-                  type="number"
-                  min="1"
-                  value={quantity}
-                  disabled={product.availability === "Out of Stock"}
-                  onChange={(event) => syncQuantity(event.target.value)}
-                />
-                <button type="button" className="qty-btn" aria-label="Increase quantity" disabled={product.availability === "Out of Stock"} onClick={() => syncQuantity(quantity + 1)}>+</button>
-              </div>
+              <span className="qty-label">Select quantity</span>
+              <QuantityControl
+                className="detail-quantity-control"
+                value={quantity}
+                label={`${product.title} quantity`}
+                busy={adding || buying}
+                decreaseDisabled={product.availability === "Out of Stock" || quantity <= 1}
+                increaseDisabled={product.availability === "Out of Stock"}
+                onDecrease={() => syncQuantity(quantity - 1)}
+                onIncrease={() => syncQuantity(quantity + 1)}
+              />
               <button type="button" onClick={addToCart} disabled={product.availability === "Out of Stock" || sessionLoading || adding || buying}>
                 {product.availability === "Out of Stock" ? "Out of stock" : adding ? "Adding..." : "Add to bag →"}
               </button>

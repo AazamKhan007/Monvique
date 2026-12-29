@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./CartPage.css";
 import { api, toAssetUrl } from "../lib/api";
+import QuantityControl from "../components/QuantityControl";
 
 async function ensureRazorpayScript() {
   if (window.Razorpay) {
@@ -113,13 +114,25 @@ export default function CartPage({ setCartCount }) {
 
   const removeItem = async (productId) => {
     if (cartBusy) return;
+    const targetItem = data.cartItems.find((item) => item.product._id === productId);
+    if (!targetItem) return;
+    const previousState = data;
     setRemovingId(productId);
     setError("");
+    setData((prev) => ({
+      ...prev,
+      cartItems: prev.cartItems.filter((item) => item.product._id !== productId),
+      totalItems: Math.max(0, prev.totalItems - targetItem.quantity),
+      totalAmount: Math.max(0, prev.totalAmount - Number(targetItem.product.price || 0) * targetItem.quantity),
+      cartCount: Math.max(0, prev.cartCount - 1),
+    }));
+    setCartCount((count) => Math.max(0, count - 1));
     try {
       await api.removeCartItem(productId);
-      await loadCart();
     } catch (err) {
       setError(err.message);
+      setData(previousState);
+      setCartCount(previousState.cartCount);
     } finally {
       setRemovingId(null);
     }
@@ -214,28 +227,16 @@ export default function CartPage({ setCartCount }) {
                 </div>
                 <div className="cart-item-actions">
                   <div className="qty-stepper-form">
-                    <span className="qty-label">Qty</span>
-                    <div className="qty-stepper">
-                      <button
-                        type="button"
-                        className="qty-btn"
-                        disabled={cartBusy || item.quantity <= 1}
-                        aria-label={`Decrease quantity of ${item.product.title}`}
-                        onClick={() => changeQuantity(item.product._id, "decrement")}
-                      >
-                        -
-                      </button>
-                      <span className="qty-view">{item.quantity}</span>
-                      <button
-                        type="button"
-                        className="qty-btn"
-                        disabled={cartBusy || item.product.availability === "Out of Stock"}
-                        aria-label={`Increase quantity of ${item.product.title}`}
-                        onClick={() => changeQuantity(item.product._id, "increment")}
-                      >
-                        +
-                      </button>
-                    </div>
+                    <QuantityControl
+                      className="cart-quantity-control"
+                      value={item.quantity}
+                      label={`${item.product.title} quantity in bag`}
+                      busy={cartBusy}
+                      increaseDisabled={item.product.availability === "Out of Stock"}
+                      decreaseLabel={item.quantity === 1 ? `Remove ${item.product.title} from bag` : `Decrease ${item.product.title} quantity`}
+                      onDecrease={() => item.quantity === 1 ? removeItem(item.product._id) : changeQuantity(item.product._id, "decrement")}
+                      onIncrease={() => changeQuantity(item.product._id, "increment")}
+                    />
                   </div>
                   <button type="button" className="cart-remove" disabled={cartBusy} onClick={() => removeItem(item.product._id)}>{removingId === item.product._id ? "Removing…" : "Remove"}</button>
                 </div>

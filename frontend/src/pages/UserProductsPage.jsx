@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, toAssetUrl } from "../lib/api";
 import ProductImage from "../components/ProductImage";
 import Logo from "../components/Logo";
+import QuantityControl from "../components/QuantityControl";
 import "./ProductShopping.css";
 
 const isOutOfStock = (product) => product.availability === "Out of Stock";
@@ -50,6 +51,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   useEffect(() => {
     if (!user) {
       setCartCount(0);
+      setQuantities({});
       return;
     }
     api.getCart().then((data) => {
@@ -111,6 +113,7 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
   const filtered = useMemo(() => {
     const discountLimit = selectedDiscount === "all" ? null : Number(selectedDiscount);
 
+    const availabilityRank = { "In Stock": 0, "Low Stock": 1, "Out of Stock": 2 };
     return products.filter((product) => {
       const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
       const price = Number(product.price || 0);
@@ -118,7 +121,9 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
       const matchesPrice = price >= selectedMinPrice && price <= selectedMaxPrice;
       const matchesDiscount = discountLimit === null ? true : discount <= discountLimit;
       return matchesCategory && matchesPrice && matchesDiscount;
-    });
+    }).sort((first, second) =>
+      (availabilityRank[first.availability] ?? 1) - (availabilityRank[second.availability] ?? 1)
+    );
   }, [products, selectedCategory, selectedMinPrice, selectedMaxPrice, selectedDiscount]);
 
   const onSearch = (event) => {
@@ -155,25 +160,6 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
     setSelectedMaxPrice(maxPriceLimit);
   };
 
-  const normalizeQty = (value) => {
-    const parsed = Number.parseInt(String(value), 10);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-  };
-
-  const setQty = (id, value) => {
-    setQuantities((prev) => ({
-      ...prev,
-      [id]: normalizeQty(value),
-    }));
-  };
-
-  const changeQty = (id, delta) => {
-    setQuantities((prev) => ({
-      ...prev,
-      [id]: Math.max(1, normalizeQty(prev[id] || 1) + delta),
-    }));
-  };
-
   const addToCart = async (id) => {
     if (products.some((product) => product._id === id && isOutOfStock(product))) return;
     if (sessionLoading) return;
@@ -187,8 +173,8 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
 
     setAddingByProduct((prev) => ({ ...prev, [id]: true }));
     try {
-      const qty = normalizeQty(quantities[id] || 1);
-      const payload = await api.addToCart(id, qty);
+      const payload = await api.addToCart(id, 1);
+      setQuantities((prev) => ({ ...prev, [id]: payload.quantity || 1 }));
       setCartCount(payload.cartCount || 0);
       setError("");
       setNotice("Added to your cart.");
@@ -198,6 +184,40 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
       } else {
         setError(err.message);
       }
+    } finally {
+      setAddingByProduct((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }
+  };
+
+  const changeCartQuantity = async (id, delta) => {
+    const current = quantities[id] || 0;
+    if (!current || addingByProduct[id] || sessionLoading) return;
+    const nextQuantity = current + delta;
+    setAddingByProduct((prev) => ({ ...prev, [id]: true }));
+    setError("");
+    try {
+      if (nextQuantity < 1) {
+        await api.removeCartItem(id);
+        setQuantities((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+        setCartCount((count) => Math.max(0, count - 1));
+        setNotice("Removed from your bag.");
+      } else {
+        const payload = await api.addToCart(id, nextQuantity);
+        setQuantities((prev) => ({ ...prev, [id]: payload.quantity || nextQuantity }));
+        setCartCount(payload.cartCount || 0);
+        setNotice("");
+      }
+    } catch (err) {
+      if (err?.status === 401) onRequireAuth("update your bag");
+      else setError(err.message || "Could not update your bag.");
     } finally {
       setAddingByProduct((prev) => {
         const next = { ...prev };
@@ -401,28 +421,29 @@ export default function UserProductsPage({ user, setCartCount, cartCount, onLogg
                       {isOutOfStock(product) && <p className="shop-stock shop-stock--out">Out of stock</p>}
                       {product.availability === "Low Stock" && <p className="shop-stock shop-stock--low">Low stock</p>}
 
-                      <div className="inline-form card-cart-form">
-                        <div className="qty-stepper compact-stepper">
-                          <button type="button" className="qty-btn" aria-label={`Decrease quantity for ${product.title}`} disabled={isOutOfStock(product) || normalizeQty(quantities[product._id] || 1) <= 1} onClick={() => changeQty(product._id, -1)}>-</button>
-                          <input
-                            type="number"
-                            min="1"
-                            className="card-qty-input"
-                            aria-label={`Quantity for ${product.title}`}
-                            value={normalizeQty(quantities[product._id] || 1)}
-                            disabled={isOutOfStock(product)}
-                            onChange={(event) => setQty(product._id, event.target.value)}
+                      <div className="card-cart-form">
+                        {quantities[product._id] && !isOutOfStock(product) ? (
+                          <QuantityControl
+                            className="card-quantity-control"
+                            value={quantities[product._id]}
+                            hint="IN YOUR BAG"
+                            label={`${product.title} quantity in bag`}
+                            busy={Boolean(addingByProduct[product._id])}
+                            decreaseLabel={quantities[product._id] === 1 ? `Remove ${product.title} from bag` : `Decrease ${product.title} quantity`}
+                            onDecrease={() => changeCartQuantity(product._id, -1)}
+                            onIncrease={() => changeCartQuantity(product._id, 1)}
                           />
-                          <button type="button" className="qty-btn" aria-label={`Increase quantity for ${product.title}`} disabled={isOutOfStock(product)} onClick={() => changeQty(product._id, 1)}>+</button>
-                        </div>
-                        <button
-                          type="button"
-                          className="primary-btn"
-                          disabled={isOutOfStock(product) || sessionLoading || Boolean(addingByProduct[product._id])}
-                          onClick={() => addToCart(product._id)}
-                        >
-                          {isOutOfStock(product) ? "Out of stock" : sessionLoading ? "Checking session..." : addingByProduct[product._id] ? "Adding..." : "Add to Cart"}
-                        </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="primary-btn card-add-button"
+                            disabled={isOutOfStock(product) || sessionLoading || Boolean(addingByProduct[product._id])}
+                            onClick={() => addToCart(product._id)}
+                          >
+                            <span>{isOutOfStock(product) ? "Out of stock" : sessionLoading ? "Checking session..." : addingByProduct[product._id] ? "Adding..." : "Add to bag"}</span>
+                            {!isOutOfStock(product) && <span aria-hidden="true">↗</span>}
+                          </button>
+                        )}
                       </div>
                     </div>
                   </article>
